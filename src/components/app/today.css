@@ -1,4 +1,9 @@
 .today { display: grid; --ring: min(100vw - 5rem, max(14.5rem, min(20rem, 40svh))); }
+.today { position: relative; }
+/* Above the top of the page, until it's pulled down. */
+.today__pull { position: absolute; inset: calc(env(safe-area-inset-top) - 1.75rem) 0 auto; text-align: center; font-size: var(--text-small); line-height: 1.125rem; font-weight: 500; color: var(--fg-3); opacity: 0; transition: opacity 200ms; pointer-events: none; }
+/* The app does this itself, so the browser doesn't as well. */
+html:has(.today) { overscroll-behavior-y: contain; }
 .today__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
 .today__ring { display: grid; justify-items: center; padding-block: 1.25rem 0.25rem; }
 .today__hint { font-size: var(--text-small); line-height: 1.125rem; color: var(--fg-3); padding-top: 0.75rem; text-align: center; transition: opacity 300ms; }

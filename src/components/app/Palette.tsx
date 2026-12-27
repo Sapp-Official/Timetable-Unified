@@ -8,6 +8,7 @@ import { useMinute, useToday } from "@/lib/client/clock";
 import { relativeDay } from "@/lib/client/format";
 import { search, type Result } from "@/lib/client/search";
 import { resolveTheme } from "@/lib/client/theme-script";
+import { spellIt, WORD } from "../moments/secret";
 import { cx } from "../ui/cx";
 import { IconButton } from "../ui/IconButton";
 import { Modal } from "../ui/Modal";
@@ -116,7 +117,11 @@ const Box = ({ start, close }: { start: string; close: () => void }) => {
       <div className="flex items-center gap-3 border-b border-line px-4">
         <Search size={18} aria-hidden className="shrink-0 text-fg-3" />
         <input
-          data-autofocus value={query} onChange={(e) => { setQuery(e.target.value); setAt(0); }} placeholder="Search, or “what’s on Thursday”"
+          data-autofocus value={query} onChange={(e) => {
+            if (e.target.value.trim().toLowerCase() === WORD) { close(); return spellIt(); }
+            setQuery(e.target.value);
+            setAt(0);
+          }} placeholder="Search, or “what’s on Thursday”"
           role="combobox" aria-expanded aria-controls="results" aria-activedescendant={flat.length ? `result-${chosen}` : undefined} aria-label="Search" aria-autocomplete="list"
           autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="go"
           className="h-14 min-w-0 flex-1 bg-transparent text-lead outline-none placeholder:text-fg-3"

@@ -8,7 +8,7 @@ import { duration } from "@/lib/client/format";
  * Time left until a bell. The seconds are written straight to the page, so a tick doesn't render anything. They're quieter than
  * the minutes, and nothing rolls or flashes: it's a clock, not an alarm.
  */
-export const Countdown = ({ until }: { until: number }) => {
+export const Countdown = ({ until, hidden }: { until: number; /** Something else has its place for a moment. It carries on underneath. */ hidden?: boolean }) => {
   const long = useNow((t) => secondsUntil(until, t) >= 3600);
   const spoken = useNow((t) => duration(until - t.minutes));
   const minutes = useRef<HTMLSpanElement>(null);
@@ -33,7 +33,7 @@ export const Countdown = ({ until }: { until: number }) => {
   return (
     <>
       <span className="sr-only">{spoken} left</span>
-      <span aria-hidden data-countdown>
+      <span aria-hidden data-countdown className={hidden ? "hidden" : undefined}>
         <span ref={minutes} />
         {long && <span className="focus__unit">h</span>}
         <span ref={seconds} className={long ? undefined : "focus__quiet"} />

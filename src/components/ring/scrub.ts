@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { readClock } from "@/lib/client/clock";
+import { wantsLess } from "@/lib/client/motion";
 
 /**
  * The time someone has dragged the ring to, or null when it's following the clock. Kept outside React so that dragging only
@@ -30,7 +31,7 @@ export const letGo = (home: number | null = null) => {
   if (at === null) return;
   const from = at;
   const to = () => home ?? readClock().minutes;
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return set(null);
+  if (wantsLess()) return set(null);
   const start = performance.now();
   const length = Math.min(520, 220 + Math.abs(to() - from) * 1.2);
   const run = (now: number) => {

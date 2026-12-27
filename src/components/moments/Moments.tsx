@@ -4,19 +4,19 @@ import { useEffect, useRef } from "react";
 import { useAppState } from "@/lib/client/app";
 import { readClock, subscribeClock } from "@/lib/client/clock";
 import { nameOf, type TodayView } from "@/lib/client/day";
+import { wantsLess } from "@/lib/client/motion";
 import { weekdayOf } from "@/lib/timetable/time";
 import { toast } from "../ui/Toast";
 import type { Measured } from "./drop-digits";
 import { Moon } from "./Moon";
+import "./moments.css";
 import { impatience } from "./reloads";
-
-const prefersLess = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** The last bell of the week or the term, if someone's here to see it go. */
 const useFridayBell = (view: TodayView, weekEnds: boolean) => {
   const lastBell = view.live ? (view.blocks.at(-1)?.end ?? null) : null;
   useEffect(() => {
-    if (lastBell === null || !weekEnds || prefersLess()) return;
+    if (lastBell === null || !weekEnds || wantsLess()) return;
     let at: Measured | null = null;
     let drop: typeof import("./drop-digits") | null = null;
     let before = readClock().minutes;

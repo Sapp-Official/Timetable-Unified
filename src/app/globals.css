@@ -157,6 +157,12 @@ body {
   &::before { content: ""; position: absolute; inset: 50% auto auto 50%; translate: -50% -50%; width: max(100%, 44px); height: max(100%, 44px); }
 }
 
+/* A new theme spreads over the old one (src/lib/client/spread.ts). Both are left exactly as they are while it does. */
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+::view-transition-old(root) { z-index: 0; }
+::view-transition-new(root) { z-index: 1; }
+[data-spreading] *, [data-spreading] *::before, [data-spreading] *::after { transition: none !important; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.001ms !important;

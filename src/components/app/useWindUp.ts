@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type MouseEvent, type PointerEvent } from "react";
+import { wantsLess } from "@/lib/client/motion";
 import { holdRing, releaseRing } from "../ring/spin";
 
 const HOLD = 320;
@@ -24,7 +25,7 @@ export const useWindUp = () => {
     draggable: false,
     onPointerDown: (event: PointerEvent<HTMLElement>) => {
       press.current.wound = false;
-      if (event.button || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      if (event.button || wantsLess()) return;
       const { currentTarget, pointerId } = event;
       press.current.timer = setTimeout(() => {
         Object.assign(press.current, { held: true, wound: true });

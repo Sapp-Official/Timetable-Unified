@@ -7,7 +7,8 @@ import type { Timetable } from "@/lib/timetable/types";
 import { api } from "./api";
 import { noteServerTime } from "./clock";
 import { leaveFor } from "./navigate";
-import { createStore, LOADING, STORE_KEY, type AppState } from "./store";
+import { isPlaying, pretend } from "./simulation";
+import { createStore, LOADING, STORE_KEY, type AppState, type Store } from "./store";
 
 /** The one store for the page, and the hooks that read it. `AppProvider` starts it. */
 
@@ -23,13 +24,32 @@ const deviceStorage = () => {
 let refused: (message: string) => void = () => {};
 export const onRefused = (tell: (message: string) => void) => { refused = tell; };
 
-export const store = createStore({
+const real = createStore({
   api,
   storage: deviceStorage(),
   onServerTime: noteServerTime,
   onRefused: (message) => refused(message),
   onCleared: () => leaveFor("/"),
 });
+
+/** While an admin is playing a surprise, everything reads and writes a pretend student instead, and the real one isn't touched. */
+const now = () => (isPlaying() ? pretend : real);
+export const store: Store = {
+  ...real,
+  get: () => pretend.get() ?? real.get(),
+  subscribe: (tell) => {
+    const stop = [real.subscribe(tell), pretend.subscribe(tell)];
+    return () => { stop.forEach((s) => s()); return undefined; };
+  },
+  refresh: () => now().refresh(),
+  saveTask: (task) => now().saveTask(task),
+  deleteTask: (id) => now().deleteTask(id),
+  patchProfile: (patch) => now().patchProfile(patch),
+  dismiss: (id) => now().dismiss(id),
+  saveTimetable: (timetable) => now().saveTimetable(timetable),
+};
+/** The student who's really signed in, whatever's being played. */
+export const realBundle = () => real.get().bundle;
 
 // Seldom, because every refresh wakes the database, and a free one only has so many hours in a month. What a student changes is
 // sent as they change it. This is only for things that change somewhere else.

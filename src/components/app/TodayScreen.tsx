@@ -1,18 +1,20 @@
 "use client";
 
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Task } from "@/lib/api/contract";
 import { setTaskDone, useBundle, useDayContext, usePrefs } from "@/lib/client/app";
 import { secondsUntil, useMinute, useNow, useToday } from "@/lib/client/clock";
 import { nameOf, nowIn, roomOf, scrubFocus, stepDay, type Focus, type TodayView } from "@/lib/client/day";
 import { curly, duration, longDate, sayRoom, sayTime } from "@/lib/client/format";
+import { wantsLess } from "@/lib/client/motion";
 import { tasksOn } from "@/lib/client/tasks";
+import { Bee } from "../moments/Bee";
 import { Moments } from "../moments/Moments";
+import { Pi, usePi } from "../moments/Pi";
 import { DayRing } from "../ring/DayRing";
 import { dropScrub, scrubbedTo, useScrub } from "../ring/scrub";
 import { Button } from "../ui/Button";
-import { Checkbox } from "../ui/Choices";
 import { cx } from "../ui/cx";
 import { IconButton } from "../ui/IconButton";
 import { useMedia } from "../ui/useMedia";
@@ -21,33 +23,47 @@ import { Countdown } from "./Countdown";
 import { DayList } from "./DayList";
 import { GapNotice } from "./GapNotice";
 import { useHotkeys } from "./hotkeys";
+import { watchPull } from "./pull";
 import { SubjectDot } from "./SubjectTile";
+import { TaskTick } from "./TaskTick";
 import { backToNow, goToDay } from "./ui-state";
 import { useTodayView } from "./use-day";
 import { YearNotice } from "./YearNotice";
 import "./today.css";
 
 /** The words in the ring. The big one shrinks to fit when it isn't a time. */
-const FocusWords = ({ focus, late = false }: { focus: Focus; /** The last bell has only just gone: let it have its moment first. */ late?: boolean }) => {
+const FocusWords = ({ focus, late = false, pi = false }: { focus: Focus; /** The last bell has only just gone: let it have its moment first. */ late?: boolean; pi?: boolean }) => {
   const text = "text" in focus.big ? focus.big.text : null;
-  const size = text && text.length > 5 ? Math.max(9, 104 / text.length) : undefined;
+  const size = pi ? 16.5 : text && text.length > 5 ? Math.max(9, 104 / text.length) : undefined;
   const long = useNow((t) => "until" in focus.big && secondsUntil(focus.big.until, t) >= 3600);
   return (
     <div className={cx("focus", late && "focus--late")} key={focus.key.startsWith("scrub") ? "scrub" : focus.key}>
       <p className="focus__above">{focus.above}</p>
       <p className="focus__big" style={size || long ? ({ "--big": size ?? 18 } as React.CSSProperties) : undefined}>
-        {"until" in focus.big ? <Countdown until={focus.big.until} /> : focus.spoken && focus.spoken !== text ? <><span aria-hidden>{text}</span><span className="sr-only">{focus.spoken}</span></> : text}
+        {"until" in focus.big ? <>{pi && <Pi />}<Countdown until={focus.big.until} hidden={pi} /></> : focus.spoken && focus.spoken !== text ? <><span aria-hidden>{text}</span><span className="sr-only">{focus.spoken}</span></> : text}
       </p>
       <p className="focus__below">{focus.below ?? " "}</p>
     </div>
   );
 };
 
-const RingWords = ({ view, clock24 }: { view: TodayView; clock24: boolean }) => {
-  // To the minute, which is as fine as anyone can drag it.
+/** While the ring's being built on the first day back, and then out of the way. */
+const Welcome = ({ term, onDone }: { term: string; onDone: () => void }) => {
+  const [leaving, setLeaving] = useState(false);
+  useEffect(() => {
+    const timers = [setTimeout(() => setLeaving(true), 4300), setTimeout(onDone, 4650)];
+    return () => timers.forEach(clearTimeout);
+  }, [onDone]);
+  // The page's own heading says it as well, or says the day, and the countdown is a moment away.
+  return <div aria-hidden className="welcome" data-leaving={leaving ? "" : undefined}><p className="welcome__big">Welcome<br />back</p><p className="welcome__small">{term}</p></div>;
+};
+
+const RingWords = ({ view, clock24, building, onBuilt }: { view: TodayView; clock24: boolean; building: boolean; onBuilt: () => void }) => {
+  const pi = usePi(view);  // To the minute, which is as fine as anyone can drag it.
   const at = useScrub((m) => (m === null ? null : Math.floor(m)));
   const late = view.ring.kind === "rest" && view.ring.bell === view.now.minutes;
-  return <FocusWords late={late && at === null} focus={at === null ? view.focus : scrubFocus(view.blocks, view.known, at, clock24)} />;
+  if (building && at === null) return <Welcome term={view.today.term?.name ?? ""} onDone={onBuilt} />;
+  return <FocusWords pi={pi && at === null} late={late && at === null} focus={at === null ? view.focus : scrubFocus(view.blocks, view.known, at, clock24)} />;
 };
 
 const LooseTasks = ({ tasks, title }: { tasks: Task[]; title: string }) => {
@@ -61,7 +77,7 @@ const LooseTasks = ({ tasks, title }: { tasks: Task[]; title: string }) => {
           const subject = timetable?.subjects.find((s) => s.id === task.subjectId);
           return (
             <li key={task.id} className="flex min-h-11 items-center gap-3">
-              <Checkbox round checked={Boolean(task.doneAt)} onChange={(done) => setTaskDone(task, done)} label={`Done: ${task.title}`} />
+              <TaskTick task={task} onChange={(done) => setTaskDone(task, done)} />
               <span className={cx("min-w-0 flex-1 [overflow-wrap:anywhere]", task.doneAt && "text-fg-3 line-through")}>{task.title}</span>
               {subject && <span className="flex shrink-0 items-center gap-2 text-small text-fg-3"><SubjectDot colour={subject.colour} />{subject.name}</span>}
             </li>
@@ -104,11 +120,17 @@ export const TodayScreen = () => {
   const minute = useMinute();
   const [unfolded, setUnfolded] = useState(false);
   const [hint, learned] = useDragHint();
+  const [building, setBuilding] = useState(false);
+  const built = useCallback(() => setBuilding(false), []);
   // On a phone there isn't room for what's been and gone.
   const small = useMedia("(max-width: 767px)");
   const { shown, blocks, known, live, away } = view;
 
   useEffect(() => dropScrub, []);
+
+  const page = useRef<HTMLDivElement>(null);
+  const pulled = useRef<HTMLParagraphElement>(null);
+  useEffect(() => (page.current && pulled.current && !wantsLess() ? watchPull(page.current, pulled.current) : undefined), []);
 
   const step = (by: 1 | -1) => {
     const to = stepDay(context, shown.date, by);
@@ -135,7 +157,8 @@ export const TodayScreen = () => {
 
   const away2 = away || view.state === "other";
   return (
-    <div className="wrap today">
+    <div ref={page} className="wrap today">
+      <p ref={pulled} aria-hidden className="today__pull" />
       <Moments view={view} />
       <header className="today__head">
         <div className="min-w-0">
@@ -152,9 +175,10 @@ export const TodayScreen = () => {
       <div className="today__ring">
         <DayRing
           ring={view.ring} through={blocks.length ? { blocks, known } : undefined} date={today} still={!ambient}
-          describe={describe} onDragged={learned}
+          showing={shown.date} chosen={away2} firstDay={view.firstDay} onBuilding={() => setBuilding(true)}
+          describe={describe} onDragged={learned} over={<Bee date={today} hive={view.state === "home"} />}
         >
-          <RingWords view={view} clock24={clock24} />
+          <RingWords view={view} clock24={clock24} building={building} onBuilt={built} />
         </DayRing>
         {hint !== "no" && blocks.length > 0 && <p className={cx("today__hint", hint === "fading" && "opacity-0")}>Drag the ring to look through the day</p>}
       </div>

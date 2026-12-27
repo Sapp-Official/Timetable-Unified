@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 import { onRefused, runStore, useAppState } from "@/lib/client/app";
-import { applyLook } from "@/lib/client/theme-script";
+import { changeLook, watchPresses } from "@/lib/client/spread";
 import { startWorker } from "@/lib/client/worker";
 import { ConfirmHost } from "../ui/Confirm";
 import { toast, Toaster } from "../ui/Toast";
@@ -24,17 +24,17 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
 
   useEffect(() => {
     onRefused((message) => toast(message, { tone: "danger" }));
-    const stop = runStore();
+    const stop = [runStore(), watchPresses()];
     startWorker();
-    return stop;
+    return () => stop.forEach((s) => s());
   }, []);
 
   useEffect(() => {
     if (!theme || !accent) return;
-    applyLook({ theme, accent });
+    changeLook({ theme, accent });
     if (theme !== "system") return;
     const media = window.matchMedia("(prefers-color-scheme: light)");
-    const change = () => applyLook({ theme, accent });
+    const change = () => changeLook({ theme, accent });
     media.addEventListener("change", change);
     return () => media.removeEventListener("change", change);
   }, [theme, accent]);

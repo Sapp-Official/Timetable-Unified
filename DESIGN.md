@@ -168,9 +168,13 @@ Things move because something happened, and get out of the way quickly.
 | The nav pill, segments, switches | 260ms `--ease-spring`, transform only |
 | Dialog, menu, popover in / out | 180ms / 120ms: opacity, 6px, scale .98 |
 | Sheet | 280ms `--ease-out`. Follows the finger, and can be caught mid-way |
-| Changing page or day | New content fades in over 160ms. It doesn't slide and nothing waits for it |
-| A task done | Tick draws 160ms, line strikes 220ms, then the row folds away. Undo for six seconds |
-| The bell | The ring ripples once and the filled row springs down to the next class |
+| Changing page | New content fades in over 160ms. It doesn't slide and nothing waits for it |
+| Changing day | The same, and the ring turns round one place, on a spring. The light goes with its arc, so nothing ever jumps |
+| Changing week | Classes that are in both weeks don't move. The rest turn over like cards, one after another, in 640ms |
+| Light and dark | The new theme spreads out from what was pressed, in 520ms (`spread.ts`, View Transitions). Where that isn't supported it just changes |
+| Pulling Today down | The page follows the finger and gets heavier, the ring winds back, and letting go spins it while the app checks for anything new |
+| A task done | Tick draws 160ms and throws off eleven dots in the subject's colour, line strikes 220ms, then the row folds away. Undo for six seconds |
+| The bell | The ring ripples once. The colour drains out of the bottom of one row and pours into the top of the next, which has some of it already while everyone's on their way there |
 | A screenshot being read | It comes apart into dots, a lens passes over them while it waits, and then each class's dots become its block in the week, in under a second. Any press skips it |
 
 Only `transform` and `opacity`, apart from folding a row. Interruptible everywhere: a dialog that's leaving doesn't block what's behind it.
@@ -191,6 +195,8 @@ one with more lets short neighbours share. Light goes clockwise.
 | Hive | They settle into a honeycomb and warm up, then let go |
 | A bell, if you're here for it | One ripple |
 | The last bell | The whole ring lit for a moment |
+| A double | Its two arcs run together into one long one |
+| The last class of a term | The light turns gold and glints, and the finished arcs catch one after another until it's the whole ring. It stays for the rest of the day |
 | Weekend, day off | Loose and unlit |
 | Holidays | Loose, with light for as much of the break as has gone |
 | Summer holidays, late term 4 | A few fairy lights |
@@ -209,6 +215,10 @@ happen with reduced motion.
 
 | | When |
 | --- | --- |
+| The first day back | The first time it's opened on the first day of a term. The dots fly in and build the ring an arc at a time, round the words "Welcome back" |
+| Pi | In Maths, at 3:14 and 15 seconds in the afternoon, the countdown is 3.14159 for three seconds |
+| The bee | About one Hive in twelve, the same ones for everybody. One dot of the honeycomb gets up, goes round the ring and comes home. Tap it and it loops |
+| The word | Type "synchron" on any page, or into Search on a phone. The ring's dots (or the logo's) spell it out and go home |
 | The Friday bell | The last bell of the week or term, if you're on Today. The digits shake loose, fall and burst |
 | The moon | First open after midnight, once a night. Any press sends it away |
 | Still English | The third reload in a row, when nothing has changed |
@@ -216,6 +226,10 @@ happen with reduced motion.
 | The honeycomb | Every Hive |
 | The logo keeps time | Its lit arc is the period you're in |
 | All five | Finish the last task on the list and the five arcs light one by one |
+
+Any of these, and everything under Motion, can be played from Admin, Surprises. It opens the real page on that admin's device alone, with a
+pretend student and a pretend clock held in memory (`src/lib/client/simulation.ts`), so nothing is saved or sent. A new one needs a scene
+in `src/components/admin/scenes.ts`. If it only happens once, it asks `firstTime`, which never remembers anything during a simulation.
 
 ## Voice
 

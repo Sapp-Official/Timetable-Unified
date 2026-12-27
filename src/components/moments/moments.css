@@ -8,3 +8,18 @@
 @keyframes midnight-in { from { opacity: 0; } }
 @keyframes midnight-word { from { opacity: 0; } }
 html:has(.midnight:not([data-leaving])) { background: #0c0b0f; }
+
+/* The bee is drawn on a canvas. This is only somewhere to tap. */
+.bee { position: absolute; left: 0; top: 0; z-index: 2; width: 3rem; height: 3rem; margin: -1.5rem 0 0 -1.5rem; border-radius: 50%; outline: none; will-change: transform; touch-action: manipulation; }
+.bee__canvas { position: absolute; left: -17%; top: -17%; width: 134%; height: 134%; max-width: none; pointer-events: none; }
+
+/* Pi, a digit at a time. */
+.pi > span { display: inline-block; animation: pi-in 260ms var(--ease-out) backwards; }
+@keyframes pi-in { from { opacity: 0; transform: translateY(0.14em); } }
+
+/* The first day back. The words are there while the ring is built round them, and then the day is. */
+.welcome { display: grid; justify-items: center; animation: welcome-in 900ms var(--ease-out) 500ms backwards; transition: opacity 320ms ease; }
+.welcome[data-leaving] { opacity: 0; }
+.welcome__big { font-size: calc(var(--k) * 10.5); line-height: 1.08; font-weight: 600; letter-spacing: -0.045em; }
+.welcome__small { margin-top: calc(var(--k) * 2.4); font-size: clamp(0.8125rem, calc(var(--k) * 3.8), 1.0625rem); color: var(--fg-2); }
+@keyframes welcome-in { from { opacity: 0; transform: translateY(0.5rem); } }

@@ -7,7 +7,8 @@ import { addDays, sydneyTime, toMinutes, type SchoolTime } from "@/lib/timetable
  * `Countdown`).
  *
  * In development `?at=2026-05-11T09:20` moves the clock there and it carries on ticking, for the rest of the tab's life.
- * Add `&speed=30` to hurry it along, and `?at=now` puts it back. None of that exists in production.
+ * Add `&speed=30` to hurry it along, and `?at=now` puts it back. None of that exists in production, where the only thing that can
+ * move it is an admin playing a surprise to themselves (`simulation.ts`).
  */
 
 const CAN_OVERRIDE = process.env.NODE_ENV !== "production";
@@ -47,6 +48,20 @@ const readOverride = () => {
   }
 };
 readOverride();
+
+/**
+ * Moves this device's clock to a Sydney time, or puts it back with null. Kept in memory only. Says how many milliseconds it is
+ * until it reaches `until`, at that speed.
+ */
+export const pretendTime = (text: string | null, speed = 1, until?: string): number | null => {
+  const at = text ? fromSydney(text) : null;
+  shift = at === null ? null : { from: Date.now(), at, speed };
+  if (at === null) readOverride();
+  if (listeners.size) tick();
+  else current = null;
+  const end = until ? fromSydney(until) : null;
+  return at !== null && end !== null ? (end - at) / speed : null;
+};
 
 export const nowMs = () => (shift ? shift.at + (Date.now() - shift.from) * shift.speed : Date.now() + drift);
 export const schoolNow = (): SchoolTime => sydneyTime(new Date(nowMs()));

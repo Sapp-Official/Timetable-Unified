@@ -8,6 +8,10 @@
 .dial__grain { stroke: var(--fg); }
 .dial__lit { stroke: var(--accent); }
 .dial__honey { stroke: #e0a53a; }
+.dial__gold { stroke: #ffd766; }
+[data-theme="light"] .dial__gold { stroke: #b57b08; }
+/* It's about to arrive, so the still one doesn't show itself first. */
+.dial__field[data-arriving] .dial__still { opacity: 0; transition: none; }
 [data-theme="light"] .dial__honey { stroke: #9a6206; }
 
 .dial__track { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
@@ -22,6 +26,7 @@
 }
 .dial[data-knob] .dial__knob, .dial:has(.dial__track:hover) .dial__knob, .dial:has(.dial__slider:focus-visible) .dial__knob { opacity: 1; }
 .dial[data-dragging] .dial__knob { opacity: 1; scale: 1.35; }
+.dial[data-building] .dial__knob { opacity: 0; }
 
 .dial__face { position: absolute; inset: 17%; display: grid; place-content: center; justify-items: center; text-align: center; pointer-events: none; }
 .focus { display: grid; justify-items: center; animation: focus-in 200ms ease; }

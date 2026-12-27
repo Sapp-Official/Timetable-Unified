@@ -2,9 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { wantsLess } from "@/lib/client/motion";
+import { firstTime, ONCE } from "@/lib/client/simulation";
 import "./moments.css";
 
-const SEEN = "synchron:moon";
 const LENGTH = 5600;
 const LEAVING = 800;
 
@@ -17,22 +18,12 @@ export const Moon = ({ night, headline, detail }: { night: string; headline: str
   const sky = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    try {
-      if (localStorage.getItem(SEEN) === night) return;
-    } catch {
-      return;
-    }
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (wantsLess() || !firstTime(ONCE.moon, night, false)) return;
     // Not over the top of something they've opened, and not in a tab nobody's looking at.
     const waiting = setInterval(() => {
       if (document.hidden || document.querySelector("dialog[open]")) return;
       clearInterval(waiting);
-      try {
-        localStorage.setItem(SEEN, night);
-      } catch {
-        return;
-      }
-      setStage("up");
+      if (firstTime(ONCE.moon, night)) setStage("up");
     }, 500);
     return () => clearInterval(waiting);
   }, [night]);

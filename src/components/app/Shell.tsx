@@ -3,6 +3,7 @@
 import { CalendarDays, ChevronsUpDown, CircleCheckBig, Clock, Keyboard, LogOut, MessageSquare, Moon, Search, Settings2, ShieldCheck, Sun, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import dynamic from "next/dynamic";
 import { useEffect, type ReactNode } from "react";
 import { patchPrefs, useAppState } from "@/lib/client/app";
 import { signOut } from "@/lib/client/account";
@@ -12,6 +13,7 @@ import { duration, plural, sayRoom, sayTime } from "@/lib/client/format";
 import { groupTasks } from "@/lib/client/tasks";
 import { resolveTheme } from "@/lib/client/theme-script";
 import { sydneyTime } from "@/lib/timetable/time";
+import { listenForWord, midWord } from "../moments/secret";
 import { DayMark } from "../ring/DayMark";
 import { confirm } from "../ui/Confirm";
 import { cx } from "../ui/cx";
@@ -19,6 +21,7 @@ import { Kbd } from "../ui/Kbd";
 import { Menu } from "../ui/Popover";
 import { toast } from "../ui/Toast";
 import { useHotkeys } from "./hotkeys";
+import { usePlaying } from "./playing";
 import { openQuickAdd } from "./quick-add-state";
 import { SubjectDot } from "./SubjectTile";
 import { backToNow, openPalette, setUi } from "./ui-state";
@@ -201,6 +204,9 @@ const Tabs = () => {
   );
 };
 
+// Only ever needed by an admin who's playing a surprise.
+const PlayingBar = dynamic(() => import("./PlayingBar").then((m) => m.PlayingBar), { ssr: false });
+
 const StatusLine = () => {
   const status = useSyncStatus();
   return status ? <p role="status" className="status px-5 py-1.5 text-center text-small text-fg-2">{status}</p> : null;
@@ -210,13 +216,17 @@ const StatusLine = () => {
 export const Shell = ({ children }: { children: ReactNode }) => {
   const router = useRouter();
   const admin = useIsAdmin();
+  const { playing, run } = usePlaying();
   const go = (href: string) => () => { if (href === "/today") backToNow(); router.push(href); };
   useHotkeys({
     ...Object.fromEntries((admin ? [...PLACES, ADMIN] : PLACES).map((p) => [p.key, go(p.href)])),
+    // It might be the start of the secret word, so it gives that a moment.
+    s: () => void setTimeout(() => { if (!midWord()) go("/settings")(); }, 260),
     "/": () => openPalette(),
     "?": () => setUi({ shortcuts: true }),
     n: () => openQuickAdd(),
   });
+  useEffect(listenForWord, []);
   // A day someone's gone to is for now, not for the next time they come back to Today.
   const path = usePathname();
   useEffect(() => { if (path !== "/today") backToNow(); }, [path]);
@@ -234,9 +244,10 @@ export const Shell = ({ children }: { children: ReactNode }) => {
     <>
       <a href="#page" className={cx("fixed top-2 left-2 z-50 -translate-y-20 rounded-control bg-fg px-4 py-2 font-medium text-ground focus:translate-y-0")}>Skip to the page</a>
       <Sidebar />
-      <main id="page" tabIndex={-1} className="main outline-none">{children}</main>
+      <main key={run} id="page" tabIndex={-1} className="main outline-none">{children}</main>
       <StatusLine />
       <Tabs />
+      {playing && <PlayingBar />}
     </>
   );
 };

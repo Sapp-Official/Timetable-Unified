@@ -3,8 +3,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { readClock, subscribeClock, useMinute } from "@/lib/client/clock";
 import type { RingState } from "@/lib/client/day";
+import { wantsLess } from "@/lib/client/motion";
+import { firstTime, ONCE } from "@/lib/client/simulation";
 import { angleToTime, dayRange, fiveArcs, isFestive, lookAt, lookOf, timeToAngle } from "./day-arcs";
-import type { RingEngine } from "./engine";
+import type { Arrival, RingEngine } from "./engine";
 import { letGo, scrubTo, scrubbedTo, subscribeScrub, useScrub } from "./scrub";
 import { StillRing } from "./StillRing";
 import "./ring.css";
@@ -19,27 +21,29 @@ type Props = {
   still?: boolean;
   /** Says a time out loud: "10:24 am, Mathematics, room 204". */
   describe: (minutes: number | null) => string;
+  /** The day it's showing, and whether someone went to it. Going to a day turns the ring round to it. */
+  showing?: string;
+  chosen?: boolean;
+  /** The first day back. It's built an arc at a time, once. */
+  firstDay?: boolean;
+  /** It's started being built. */
+  onBuilding?: () => void;
   /** Someone has worked out that it can be dragged. */
   onDragged?: () => void;
+  /** Anything that moves about on top of it. */
+  over?: ReactNode;
   children: ReactNode;
 };
 
-const GATHERED = "synchron:gathered";
-/** The grains wind in the first time each day. After that they're simply there. */
-const firstTimeToday = (date: string) => {
-  try {
-    if (localStorage.getItem(GATHERED) === date) return false;
-    localStorage.setItem(GATHERED, date);
-    return true;
-  } catch {
-    return false;
-  }
+/** The grains wind in the first time each day, and on the first day back they build it. After that they're simply there. */
+const arrivalFor = (date: string, firstDay: boolean, remember: boolean): Arrival => {
+  const today = firstTime(ONCE.gathered, date, remember);
+  return firstDay && firstTime(ONCE.built, date, remember) ? "build" : today ? "gather" : "there";
 };
-const wantsLess = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const buzz = () => { if ("vibrate" in navigator) navigator.vibrate(6); };
 
 /** The day as a ring, with whatever you put in it in the middle. Drag it to move through the day. */
-export const DayRing = ({ ring, through, date, still = false, describe, onDragged, children }: Props) => {
+export const DayRing = ({ ring, through, date, still = false, showing, chosen = false, firstDay = false, onBuilding, describe, onDragged, over, children }: Props) => {
   const field = useRef<HTMLDivElement>(null);
   const root = useRef<HTMLDivElement>(null);
   const knob = useRef<HTMLSpanElement>(null);
@@ -56,8 +60,8 @@ export const DayRing = ({ ring, through, date, still = false, describe, onDragge
   const range = arcs && dayRange(arcs);
 
   // What the engine and the knob read every frame. Set after each render, so neither of them causes one.
-  const latest = useRef({ ring, day, arcs, live, date });
-  useEffect(() => { latest.current = { ring, day, arcs, live, date }; });
+  const latest = useRef({ ring, day, arcs, live, date, firstDay, onBuilding });
+  useEffect(() => { latest.current = { ring, day, arcs, live, date, firstDay, onBuilding }; });
 
   const placeKnob = useCallback(() => {
     const { arcs: a, live: on } = latest.current;
@@ -81,27 +85,45 @@ export const DayRing = ({ ring, through, date, still = false, describe, onDragge
     if (!host || still || gaveUp || wantsLess()) return;
     let gone = false;
     let giveBack = () => {};
+    const { date: on, firstDay: back } = latest.current;
+    // If it's about to arrive, there shouldn't be one there already. The words don't wait for it either way.
+    if (arrivalFor(on, back, false) !== "there") host.dataset.arriving = "";
+    const show = () => { delete host.dataset.arriving; };
+    const overdue = setTimeout(show, 2500);
+    let built: ReturnType<typeof setTimeout> | undefined;
     // On its own, after the page. If it never arrives the still ring has already said everything.
     import("./engine").then(({ borrowRing, returnRing }) => {
       if (gone) return;
       const made = borrowRing();
-      if (!made) return;
+      if (!made) return show();
       giveBack = returnRing;
       engine.current = made;
+      const arrival = arrivalFor(on, back, true);
       made.attach(host, {
         look: () => {
           const now = latest.current;
           const to = scrubbedTo();
-          return to !== null && now.day && now.arcs ? lookAt(now.day.blocks, now.arcs, now.day.known, to) : lookOf(now.ring, readClock().minutes);
+          return to !== null && now.day && now.arcs ? lookAt(now.day.blocks, now.arcs, now.day.known, to, now.ring.kind === "day" && now.ring.lastDay) : lookOf(now.ring, readClock().minutes);
         },
         festive: () => isFestive(latest.current.date),
         onFrame: placeKnob,
         onReady: placeKnob,
         onGiveUp: () => setGaveUp(true),
-      }, firstTimeToday(latest.current.date));
-    }).catch(() => {});
+      }, arrival);
+      show();
+      if (arrival === "build") {
+        latest.current.onBuilding?.();
+        // Nothing to point at until there's a ring.
+        const dial = root.current;
+        if (dial) dial.dataset.building = "";
+        built = setTimeout(() => { delete dial?.dataset.building; }, 4300);
+      }
+    }).catch(show);
     return () => {
       gone = true;
+      clearTimeout(overdue);
+      clearTimeout(built);
+      show();
       engine.current = null;
       giveBack();
     };
@@ -142,7 +164,25 @@ export const DayRing = ({ ring, through, date, still = false, describe, onDragge
   }, [placeKnob]);
   useEffect(() => { placeKnob(); engine.current?.nudge(); }, [ring, placeKnob]);
 
+  // Another day: the ring goes round to it, the way the days go.
+  const was = useRef({ showing, chosen });
+  useEffect(() => {
+    const from = was.current;
+    was.current = { showing, chosen };
+    if (from.showing && showing && from.showing !== showing && (from.chosen || chosen)) engine.current?.turn(showing > from.showing ? 1 : -1);
+  }, [showing, chosen]);
+
   // ---- Dragging
+  // Chrome leaves `touch-action` out of shapes inside an SVG, and would scroll the page away with the ring. This says it's taken.
+  const track = useRef<SVGCircleElement>(null);
+  const draggable = Boolean(arcs);
+  useEffect(() => {
+    const el = track.current;
+    if (!el) return;
+    const take = (event: TouchEvent) => { if (event.cancelable) event.preventDefault(); };
+    el.addEventListener("touchstart", take, { passive: false });
+    return () => el.removeEventListener("touchstart", take);
+  }, [draggable]);
   const angleOf = (event: PointerEvent) => {
     const box = root.current!.getBoundingClientRect();
     return ((Math.atan2(event.clientX - box.left - box.width / 2, box.top + box.height / 2 - event.clientY) * 180) / Math.PI + 360) % 360;
@@ -202,7 +242,7 @@ export const DayRing = ({ ring, through, date, still = false, describe, onDragge
       {arcs && range && (
         <>
           <svg className="dial__track" viewBox="0 0 100 100" aria-hidden="true">
-            <circle cx="50" cy="50" r="43.7" onPointerDown={start} onPointerMove={move} onPointerUp={end} onPointerCancel={end} />
+            <circle ref={track} cx="50" cy="50" r="43.7" onPointerDown={start} onPointerMove={move} onPointerUp={end} onPointerCancel={end} />
           </svg>
           <div
             ref={slider} role="slider" tabIndex={0} className="dial__slider" aria-label="Time of day" onKeyDown={onKeyDown} onBlur={() => letGo(home())}
@@ -212,6 +252,7 @@ export const DayRing = ({ ring, through, date, still = false, describe, onDragge
         </>
       )}
       <div className="dial__face">{children}</div>
+      {over}
     </div>
   );
 };

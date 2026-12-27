@@ -21,8 +21,18 @@
 .day__row[data-state="now"] .day__time { font-weight: 500; }
 
 /* The live class is the one filled row. The fill deepens from the left as the class goes. */
-.day__fill { position: absolute; inset: 0; z-index: -2; border-radius: inherit; overflow: hidden; background: color-mix(in oklab, var(--fill) 62%, var(--ground)); animation: day-fill-in 260ms var(--ease-out); }
-.day__fill::after { content: ""; position: absolute; inset: 0; background: var(--fill); transform: scaleX(var(--progress)); transform-origin: left; transition: transform 1s linear; }
+.day__fill { position: absolute; inset: 0; z-index: -2; border-radius: inherit; overflow: hidden; }
+.day__fill[data-flow="still"] { animation: day-fill-in 260ms var(--ease-out); }
+.day__pour { position: absolute; inset: 0; background: color-mix(in oklab, var(--fill) 62%, var(--ground)); transition: background-color 700ms ease; }
+.day__pour::after { content: ""; position: absolute; inset: 0; background: var(--fill); transform: scaleX(var(--progress)); transform-origin: left; transition: transform 1s linear; }
+/* On the way to the next class its row has some of the colour already, because that's where to go. */
+.day__row[data-state="next"] .day__pour { background: color-mix(in oklab, var(--fill) 40%, var(--ground)); }
+.day__row[data-state="next"] :is(.day__time, .day__teacher) { color: var(--fg-2); }
+/* At the bell it drains out of the bottom of one row and into the top of the next. */
+.day__fill[data-flow="out"] .day__pour { animation: day-drain 400ms cubic-bezier(0.5, 0, 0.85, 0.5) forwards; }
+.day__fill[data-flow="in"] .day__pour { animation: day-pour 440ms cubic-bezier(0.15, 0.6, 0.25, 1) 330ms backwards; }
+@keyframes day-drain { to { transform: translateY(101%); } }
+@keyframes day-pour { from { transform: translateY(-101%); } }
 .day__fill--plain { --fill: var(--wash-2); }
 @keyframes day-fill-in { from { opacity: 0; transform: scaleX(0.985); } }
 

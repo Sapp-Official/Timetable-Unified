@@ -3,7 +3,7 @@ import { DEVELOP, FRAGMENT, FULLSCREEN, GLOW_DOWN, GLOW_UP, VERTEX } from "./sha
 export type Rgb = [number, number, number];
 export type Frame = {
   width: number; height: number; dpr: number;
-  time: number; flow: number; gather: number; breath: number; honey: number; cell: number;
+  time: number; flow: number; gather: number; /** 1 to build it an arc at a time. */ build: number; breath: number; honey: number; cell: number;
   /** 0 on dark, 1 on paper. */
   ink: number;
   fairy: number;
@@ -11,8 +11,8 @@ export type Frame = {
   share: number;
   glow: number;
   arc0: Float32Array; arc1: Float32Array; hum: Float32Array; pivot: Float32Array; pose: Float32Array;
-  state: Float32Array; pointer: Float32Array; waves: Float32Array;
-  colours: { neutral: Rgb; lit: Rgb; litHigh: Rgb; warm: Rgb; fairy: Float32Array };
+  state: Float32Array; more: Float32Array; pointer: Float32Array; waves: Float32Array;
+  colours: { neutral: Rgb; lit: Rgb; litHigh: Rgb; warm: Rgb; gold: Rgb; goldHigh: Rgb; fairy: Float32Array };
 };
 export type Renderer = { draw: (frame: Frame) => void; restore: () => void; destroy: () => void };
 
@@ -174,13 +174,13 @@ export const createRenderer = (canvas: HTMLCanvasElement, count: number): Render
       const v3 = (name: string, value: Float32Array | number[]) => gl.uniform3fv(program.at(name), value);
       const v4 = (name: string, value: Float32Array) => gl.uniform4fv(program.at(name), value);
       v2("uView", [frame.width, frame.height]);
-      f1("uDpr", frame.dpr); f1("uTime", frame.time); f1("uFlow", frame.flow); f1("uGather", frame.gather); f1("uInk", frame.ink);
+      f1("uDpr", frame.dpr); f1("uTime", frame.time); f1("uFlow", frame.flow); f1("uGather", frame.gather); f1("uBuild", frame.build); f1("uInk", frame.ink);
       // Light adds up on a dark ground and ink covers on paper. One blend function does both.
       f1("uCover", darkroom ? frame.ink : 1);
       f1("uBreath", frame.breath); f1("uHoney", frame.honey); f1("uCell", frame.cell); f1("uFairyOn", frame.fairy);
       v4("uArc0", frame.arc0); v2("uArc1", frame.arc1); v2("uHum", frame.hum); v4("uPivot", frame.pivot); v4("uPose", frame.pose);
-      v4("uState", frame.state); v4("uPtr", frame.pointer); v4("uWave", frame.waves);
-      v3("uNeutral", frame.colours.neutral); v3("uLit", frame.colours.lit); v3("uLitHigh", frame.colours.litHigh); v3("uWarm", frame.colours.warm); v3("uFairy", frame.colours.fairy);
+      v4("uState", frame.state); v4("uMore", frame.more); v4("uPtr", frame.pointer); v4("uWave", frame.waves);
+      v3("uNeutral", frame.colours.neutral); v3("uLit", frame.colours.lit); v3("uLitHigh", frame.colours.litHigh); v3("uWarm", frame.colours.warm); v3("uGold", frame.colours.gold); v3("uGoldHigh", frame.colours.goldHigh); v3("uFairy", frame.colours.fairy);
       gl.drawArrays(gl.POINTS, 0, Math.floor(count * frame.share));
       darkroom?.develop(frame);
     },

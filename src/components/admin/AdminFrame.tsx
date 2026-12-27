@@ -18,6 +18,7 @@ const PLACES = [
   { href: "/admin/people", label: "People" },
   { href: "/admin/bells", label: "Bells and dates" },
   { href: "/admin/announcements", label: "Announcements" },
+  { href: "/admin/surprises", label: "Surprises" },
   { href: "/admin/imports", label: "Imports" },
   { href: "/admin/feedback", label: "Feedback" },
   { href: "/admin/settings", label: "Settings" },

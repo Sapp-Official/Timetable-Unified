@@ -89,6 +89,18 @@ export const holidaysAt = (school: SchoolData, date: string): Holidays | null =>
 /** "week 4B" */
 export const weekLabel = (day: Pick<SchoolDay, "week" | "weekNumber">) => (day.week && day.weekNumber ? `week ${day.weekNumber}${day.week}` : null);
 
+/** The first day of a term with school on it. Students often start a day or two after the term does. */
+export const isFirstDay = (context: Context, day: SchoolDay): boolean => {
+  if (day.status !== "school" || !day.term) return false;
+  return nextSchoolDay(context, day.term.start)?.date === day.date;
+};
+/** The last day of a term with school on it. */
+export const isLastDay = (context: Context, day: SchoolDay): boolean => {
+  if (day.status !== "school" || !day.term) return false;
+  const next = nextSchoolDay(context, addDays(day.date, 1));
+  return next ? next.term?.id !== day.term.id : day.term.end === day.date;
+};
+
 // ---- Today -------------------------------------------------------------------------------------------------------------------
 
 /** The words in the middle of the ring. `big` is counted down to when it's a time, and otherwise shown as it is. */
@@ -102,8 +114,8 @@ export type Focus = {
 };
 
 export type RingState =
-  | { kind: "day"; blocks: Block[]; known: boolean; live: boolean }
-  | { kind: "rest"; lit: boolean; /** When the last bell went, for the moment after it. */ bell?: number }
+  | { kind: "day"; blocks: Block[]; known: boolean; live: boolean; /** The last day of a term. */ lastDay?: boolean }
+  | { kind: "rest"; lit: boolean; /** When the last bell went, for the moment after it. */ bell?: number; lastDay?: boolean }
   | { kind: "holidays"; fraction: number };
 
 export type Gap = "no-timetable" | "old-timetable" | "missing-week" | null;
@@ -120,6 +132,9 @@ export type TodayView = {
   live: boolean;
   /** They've gone to another day. */
   away: boolean;
+  /** Today is the first day back, or the last one before a break. */
+  firstDay: boolean;
+  lastDay: boolean;
   state: "before" | "class" | "free" | "home" | "break" | "gap" | "after" | "weekend" | "off" | "holidays" | "unknown" | "other";
   title: string;
   subtitle: string;
@@ -166,8 +181,9 @@ export const todayView = ({ context, now, selected = null, clock24 = false }: In
   const night = !small ? null : firstToday
     ? { headline: "Go to bed", detail: `${nameOf(firstToday, !today.missingWeek)} starts in ${duration(firstToday.start - now.minutes)}.` }
     : { headline: "Still up?", detail: "No school today, so carry on." };
+  const [firstDay, lastDay] = [hasToday && isFirstDay(context, today), hasToday && isLastDay(context, today)];
   const base = {
-    now, today, shown, blocks, known, live, away, holidays, night,
+    now, today, shown, blocks, known, live, away, holidays, night, firstDay, lastDay,
     gap: gapFor(context, shown),
     year: Number(shown.date.slice(0, 4)),
   };
@@ -201,7 +217,14 @@ export const todayView = ({ context, now, selected = null, clock24 = false }: In
   // ---- School's on today
   if (live) {
     const at = nowIn(todayBlocks, now.minutes, known);
-    const day = { ...base, title: night?.headline ?? weekdayName(now.date), subtitle: night ? `${longDate(now.date)}. ${night.detail}` : dayDetail(today), heading: null, ring: { kind: "day", blocks, known, live: true } as RingState };
+    const welcome = firstDay && at.phase === "before";
+    const day = {
+      ...base,
+      title: night?.headline ?? (welcome ? "Welcome back" : weekdayName(now.date)),
+      subtitle: night ? `${longDate(now.date)}. ${night.detail}` : dayDetail(today, welcome),
+      heading: null,
+      ring: { kind: "day", blocks, known, live: true, lastDay } as RingState,
+    };
     const then = at.next ? nameAndRoom(at.next, known) : null;
     const key = `${now.date}-${at.phase}-${at.block?.id ?? at.next?.id}`;
     const until = at.until ?? 0;
@@ -244,19 +267,18 @@ export const todayView = ({ context, now, selected = null, clock24 = false }: In
   const ringAtRest: RingState = { kind: "rest", lit: false };
 
   if (hasToday) {
-    const termOver = today.term?.end === now.date || (next !== null && next.term?.id !== today.term?.id);
     const friday = weekdayOf(now.date) === 5;
-    const longWeekend = !termOver && next !== null && daysBetween(now.date, next.date) > 3;
+    const longWeekend = !lastDay && next !== null && daysBetween(now.date, next.date) > 3;
     return {
       ...base,
       state: "after",
-      title: termOver ? "Enjoy the break" : longWeekend ? "Enjoy the long weekend" : friday ? "Enjoy the weekend" : `That’s ${weekdayName(now.date)} done`,
+      title: lastDay ? "Enjoy the break" : longWeekend ? "Enjoy the long weekend" : friday ? "Enjoy the weekend" : `That’s ${weekdayName(now.date)} done`,
       subtitle: dayDetail(today, true),
       heading,
-      focus: termOver && soon > 6
+      focus: lastDay && soon > 6
         ? { key: "break", above: "Holidays", big: { text: String(soon - 1) }, below: "days off", spoken: `${soon - 1} days` }
         : next ? nextFocus(`after-${now.date}`) : { key: "after", above: "School’s out", big: { text: list(todayBlocks.at(-1)?.end ?? 0) }, below: "last bell" },
-      ring: { kind: "rest", lit: true, bell: todayBlocks.at(-1)?.end },
+      ring: { kind: "rest", lit: true, bell: todayBlocks.at(-1)?.end, lastDay },
     };
   }
   if (holidays) {

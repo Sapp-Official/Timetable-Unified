@@ -11,13 +11,13 @@ import { plural } from "@/lib/client/format";
 import { doneTasks, dueStart, groupTasks, isOverdue, type TaskGroup } from "@/lib/client/tasks";
 import { ARC_PATHS } from "../ring/arcs";
 import { Button } from "../ui/Button";
-import { Checkbox } from "../ui/Choices";
 import { cx } from "../ui/cx";
 import { Field, Input, Textarea } from "../ui/Field";
 import { EmptyState, PageHeader } from "../ui/Page";
 import { toast } from "../ui/Toast";
 import { QuickAdd } from "./QuickAdd";
 import { SubjectDot } from "./SubjectTile";
+import { TaskTick } from "./TaskTick";
 import { DueChip, sayDue, SubjectChip, type Due } from "./TaskFields";
 import "./tasks.css";
 
@@ -80,7 +80,7 @@ const Line = ({ task, group, editing, onEdit, onDone }: { task: Task; group: Tas
         <div className="py-2"><Editor task={task} onClose={() => onEdit(null)} /></div>
       ) : (
         <div className="task__row">
-          <Checkbox round checked={done} onChange={(on) => onDone(task, on)} label={`Done: ${task.title}`} className="mt-3.25" />
+          <TaskTick task={task} onChange={(on) => onDone(task, on)} className="mt-3.25" />
           <button type="button" onClick={() => onEdit(task.id)} className="task__open">
             <span className="sr-only">Edit </span>
             <span className="task__text">

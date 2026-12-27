@@ -15,9 +15,11 @@ uniform vec2 uHum[5];
 uniform vec4 uPivot;    // x, y, then tilt
 uniform vec4 uPose;     // grain size, share of grains used, strength, how far away the eye is
 uniform vec4 uState[5]; // lit, elapsed, level, looseness
+uniform vec4 uMore[5];  // joined to the one before, to the one after, gold, how much it breathes
+uniform float uBuild;   // the first day back: one arc after another
 uniform vec4 uPtr;      // x, y, strength, radius
 uniform vec4 uWave[3];  // x, y, age, strength
-uniform vec3 uNeutral, uLit, uLitHigh, uWarm, uFairy[3];
+uniform vec3 uNeutral, uLit, uLitHigh, uWarm, uGold, uGoldHigh, uFairy[3];
 
 out vec3 vCol;
 out float vA;
@@ -36,15 +38,18 @@ vec3 wander(float t) {
 void main() {
   int tube = int(b.x);
   vec4 st = uState[tube];
+  vec4 more = uMore[tube];
   float u = fract(a.x + uFlow * (.3 + .7 * b.y));
   vec4 P = uArc0[tube];
   vec2 Q = uArc1[tube];
 
-  float live = smoothstep(.6, 1., st.x);
-  float r = P.w * (1. + uBreath * (.014 + .05 * live));
-  float L = P.z, whole = L + r;
+  float r = P.w * (1. + uBreath * (.014 + .05 * more.w));
+  float whole = P.z + P.w;
   float s = (u * 2. - 1.) * whole;
-  float over = max(abs(s) - L, 0.) / max(r, .001);
+  // The ends are round, except where two arcs have run together.
+  float join = s < 0. ? more.x : more.y;
+  float cap = r * (1. - join);
+  float over = max(abs(s) - (whole - cap), 0.) / max(cap, .001);
   float rr = r * sqrt(max(0., 1. - over * over));
   float v = a.y * 2. * PI + u * PI * 2. + uTime * .05;
   float hum = uHum[tube].x * sin(PI * u) + uHum[tube].y * sin(3. * PI * u);
@@ -80,17 +85,19 @@ void main() {
 
   vec3 q = pos - vec3(uPivot.xy, 0.);
 
-  // The first time it's opened each day, the grains wind in and settle into place, clockwise.
+  // The first time it's opened each day, the grains wind in and settle into place, clockwise. On the first day back they fly in
+  // from further out and make one arc at a time.
   float away = 0., land = 0.;
   if (uGather < 1.) {
-    float raw = uGather * 1.75 - b.x * .1 - a.w * .22;
+    float raw = mix(uGather * 1.75 - b.x * .1 - a.w * .22, (uGather * 4.5 - b.x * .58 - a.w * .7) / 1.35, uBuild);
     float in1 = clamp(raw, 0., 1.);
     in1 = in1 * in1 * in1 * (in1 * (in1 * 6. - 15.) + 10.);
     away = 1. - in1;
-    float ca = cos(-away * 1.9), sa = sin(-away * 1.9);
-    q.xy = mat2(ca, sa, -sa, ca) * q.xy * (1. - away * (.35 - .75 * b.z));
+    float turn1 = -away * mix(1.9, 1.5 + 1.3 * b.y, uBuild);
+    float ca = cos(turn1), sa = sin(turn1);
+    q.xy = mat2(ca, sa, -sa, ca) * q.xy * (1. - away * mix(.35 - .75 * b.z, -.25 - 1.1 * b.z, uBuild));
     q.z += (b.w - .5) * 620. * away;
-    land = smoothstep(.7, 1., raw) * exp(-max(raw - 1., 0.) * 7.);
+    land = smoothstep(.7, 1., raw) * exp(-max(raw - 1., 0.) * mix(7., 3.2, uBuild));
   }
 
   float cx = cos(uPivot.z), sx = sin(uPivot.z), cy = cos(uPivot.w), sy = sin(uPivot.w);
@@ -124,7 +131,7 @@ void main() {
   float shade = .14 + .86 * max(0., dot(normal, normalize(vec3(-.42, -.62, .66))));
   shade = mix(shade, .62, honey);
   float rim = pow(1. - abs(normal.z), 3.) * smoothstep(-.2, .9, -normal.y) * (1. - honey);
-  float ends = smoothstep(0., .02, u) * smoothstep(1., .98, u);
+  float ends = max(smoothstep(0., .02, u), more.x) * max(smoothstep(1., .98, u), more.y);
   float used = 1. - smoothstep(uPose.y - .03, uPose.y, fract(b.y * 13.7 + b.w * 5.3));
   float near = clamp((persp - 1.5) * .8, 0., 1.);
   vSoft = near;
@@ -132,10 +139,24 @@ void main() {
   // On dark the grains are light. On paper they're ink, and the shaded side is simply inkier.
   float dark = (.16 + shade + .6 * rim) * mix(.58 * st.z, 1.9, lit * lit) * (1. + hot * .7 + land * .9);
   float ink = mix((.2 + .62 * (1. - shade)) * st.z, .72 + .28 * (1. - shade), lit * lit) * (1. + hot * .3);
-  vCol = mix(uNeutral, mix(uLit, uLitHigh, shade * shade * .75), smoothstep(0., .4, lit));
+  vec3 on = mix(mix(uLit, uGold, more.z), mix(uLitHigh, uGoldHigh, more.z), shade * shade * .75);
+  vCol = mix(uNeutral, on, max(smoothstep(0., .4, lit), land * .85 * uBuild));
   vCol = mix(vCol, uWarm, honey * .85);
   vA = mix(dark, min(ink, .95), uInk) * ends * used * uPose.z * mix(1., mix(.6, .86, uInk), loose) * (1. - away * .5) * (1. + honey * .55);
   float size = (1.05 + 1.35 * b.w * b.w) * uPose.x * persp;
+
+  // Gold catches the light: a few grains at a time flash and fade.
+  float glint = more.z * smoothstep(.2, .6, lit) * step(.955, fract(b.z * 31.7 + a.w * 9.1)) * pow(.5 + .5 * sin(uTime * (1.4 + 2.2 * b.y) + b.w * 40.), 10.);
+  if (glint > .002) {
+    vCol = mix(vCol, mix(vec3(1., .97, .86), uGoldHigh, uInk), glint);
+    vA = mix(vA, mix(3.4, 1., uInk) * ends, glint);
+    size *= 1. + glint * 1.3;
+  }
+  // Grains flying in from outside the canvas fade in on a circle, so its square edge never shows.
+  if (away > 0.) {
+    float out1 = length(view - uPivot.xy) / (.5 * uView.x);
+    vA *= mix(1., smoothstep(.97, .72, out1), min(1., away * 6.));
+  }
 
   // One in a few hundred is a fairy light, in season. Each keeps its own slow time.
   float pick = fract(b.z * 17.3 + a.w * 3.1);

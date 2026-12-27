@@ -1,0 +1,5 @@
+/* Over whatever's being played, and clear of the toasts. */
+.playing { position: fixed; inset: auto 0 calc(var(--tabbar) + 0.75rem) var(--nav); z-index: 66; display: flex; align-items: center; gap: 0.125rem; width: min(32rem, 100% - var(--nav) - 1.5rem); margin-inline: auto; padding: 0.5rem 0.625rem 0.5rem 1rem; border-radius: var(--radius-sheet); background: var(--raised); box-shadow: var(--float); animation: toast-in 280ms var(--ease-out); }
+@media (min-width: 768px) { .playing { bottom: 1.25rem; } }
+html:has(.playing) .toasts { bottom: calc(var(--tabbar) + 5.75rem); }
+html:has(.playing) .main { padding-bottom: calc(var(--tabbar) + 5.5rem); }

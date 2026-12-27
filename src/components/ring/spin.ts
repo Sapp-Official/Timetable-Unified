@@ -12,12 +12,15 @@ const STILL: Spin = { angle: 0, speed: 0, active: false };
 const watchers = new Set<(what: "hold" | "release") => void>();
 let from = 0;
 let heldAt: number | null = null;
+/** Pulled by hand: how far, from 0 to 1. */
+let pulled: number | null = null;
 let freed: { at: number; start: number; end: number; length: number } | null = null;
 
 const tell = (what: "hold" | "release") => watchers.forEach((watch) => watch(what));
 const pull = (now: number, since: number) => 1 - Math.exp(-(now - since) / 900);
 
 export const spinAt = (now = performance.now()): Spin => {
+  if (pulled !== null) return { angle: from - WIND * pulled, speed: 0, active: true };
   if (heldAt !== null) return { angle: from - WIND * pull(now, heldAt), speed: 0, active: true };
   if (!freed) return STILL;
   const x = (now - freed.at) / freed.length;
@@ -41,12 +44,32 @@ export const holdRing = () => {
   tell("hold");
 };
 
+/** Winds it back by hand, for as far as someone's pulled the page down. */
+export const pullRing = (by: number) => {
+  if (pulled === null) {
+    const { angle } = spinAt();
+    from = angle - TURN * Math.round(angle / TURN);
+    heldAt = freed = null;
+  }
+  pulled = by;
+  tell("hold");
+};
+/** They didn't pull far enough, so it eases back to where it was. */
+export const easeRing = () => {
+  if (pulled === null) return;
+  const { angle } = spinAt();
+  pulled = null;
+  freed = { at: performance.now(), start: angle, end: 0, length: 420 };
+  tell("hold");
+};
+
 export const releaseRing = () => {
-  if (heldAt === null) return;
   const now = performance.now();
-  const power = pull(now, heldAt);
+  if (heldAt === null && pulled === null) return;
+  // Checking for something new is quick, so the ring doesn't go on about it.
+  const power = pulled === null ? pull(now, heldAt!) : pulled * 0.5;
   const { angle } = spinAt(now);
-  heldAt = null;
+  heldAt = pulled = null;
   freed = { at: now, start: angle, end: TURN * (1 + Math.round(power * 6)), length: 1300 + power * 2700 };
   tell("release");
 };

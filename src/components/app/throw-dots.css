@@ -1,0 +1,2 @@
+.thrown { position: fixed; left: 0; top: 0; z-index: 55; pointer-events: none; }
+.thrown > span { position: absolute; left: -3px; top: -3px; width: 6px; height: 6px; border-radius: 50%; background: var(--solid, var(--accent)); will-change: transform; }

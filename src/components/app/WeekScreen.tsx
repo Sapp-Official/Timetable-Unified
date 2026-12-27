@@ -4,6 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { useBundle, useClock24, useDayContext } from "@/lib/client/app";
 import { useMinute, useToday } from "@/lib/client/clock";
 import { cycleAt, spanOf, type CycleWeek } from "@/lib/client/week";
+import { wantsLess } from "@/lib/client/motion";
 import { tasksOn } from "@/lib/client/tasks";
 import { nextSchoolDay } from "@/lib/timetable/engine";
 import type { Week } from "@/lib/timetable/types";
@@ -14,7 +15,7 @@ import { useMedia } from "../ui/useMedia";
 import { GapNotice } from "./GapNotice";
 import { useHotkeys } from "./hotkeys";
 import { openSubject } from "./ui-state";
-import { DayColumn, WeekGrid, type Pick } from "./WeekGrid";
+import { DayColumn, useTurn, WeekGrid, type Pick, type Turned } from "./WeekGrid";
 import "./week-screen.css";
 
 const pick = ({ block }: Pick) => { if (block.subject) openSubject(block.subject.id); };
@@ -50,12 +51,20 @@ const Pager = ({ cycle, week, onWeek, known, ...rest }: { cycle: CycleWeek[]; we
       if (pages[nearest].cycleWeek.week !== week) onWeek(pages[nearest].cycleWeek.week);
     }
   };
-  // Choosing A or B up in the header lands on the same day of that week.
+  // Choosing A or B up in the header is the same day of that week, turned over where it is.
+  const [turned, setTurned] = useState<{ at: number; from: Turned } | null>(null);
+  const [chosen, setChosen] = useState(week);
+  const other = cycle.findIndex((w) => w.week === week) * 5 + (at % 5);
+  if (chosen !== week) {
+    setChosen(week);
+    if (pages[at] && pages[at].cycleWeek.week !== week && !wantsLess()) setTurned({ at: other, from: { days: [pages[at].day], shared: { ...shared, known: known(pages[at].cycleWeek) } } });
+  }
+  useLayoutEffect(() => { if (pages[at]?.cycleWeek.week !== week) go(other, false); }, [week, at, other, pages, go]);
   useEffect(() => {
-    if (pages[at]?.cycleWeek.week === week) return;
-    const index = cycle.findIndex((w) => w.week === week) * 5 + (at % 5);
-    go(index, true);
-  }, [week, at, pages, cycle, go]);
+    if (!turned) return;
+    const timer = setTimeout(() => setTurned(null), 640);
+    return () => clearTimeout(timer);
+  }, [turned]);
 
   const group = Math.floor(at / 5) * 5;
   return (
@@ -88,7 +97,7 @@ const Pager = ({ cycle, week, onWeek, known, ...rest }: { cycle: CycleWeek[]; we
         {pages.map(({ day, cycleWeek }, i) => (
           <section key={day.key} role="tabpanel" aria-label={`${day.name}, week ${cycleWeek.week}`} className="pager__page" inert={i !== at || undefined}>
             {day.note && <p className="mb-3 text-small text-fg-2">{day.off && day.note !== "No school" ? `No school, ${day.note}` : day.note}</p>}
-            <DayColumn day={day} span={span} known={known(cycleWeek)} onPick={pick} {...shared} />
+            <DayColumn day={day} span={span} known={known(cycleWeek)} onPick={pick} {...shared} turned={turned?.at === i ? turned.from : null} />
           </section>
         ))}
       </div>
@@ -121,6 +130,8 @@ export const WeekScreen = () => {
   const known = (w: CycleWeek) => w.days.some((d) => d.blocks.some((b) => b.lesson));
   const gap = !timetable?.lessons.length ? "no-timetable" : timetable.schoolYear !== year ? "old-timetable" : known(shown) ? null : "missing-week";
   const now = { date, minutes };
+  const shared = { known: known(shown), clock24, now, due };
+  const turned = useTurn(shown.week, shown.days, shared);
 
   return (
     <div className="wrap wrap--wide">
@@ -139,7 +150,7 @@ export const WeekScreen = () => {
       {small ? (
         <Pager cycle={cycle} week={week} onWeek={setWeek} known={known} clock24={clock24} now={now} due={due} start={start?.date ?? null} />
       ) : (
-        <div key={shown.week} className="page"><WeekGrid days={shown.days} known={known(shown)} clock24={clock24} now={now} due={due} onPick={pick} /></div>
+        <WeekGrid days={shown.days} {...shared} onPick={pick} turned={turned} />
       )}
     </div>
   );

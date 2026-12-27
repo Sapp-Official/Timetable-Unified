@@ -1,5 +1,5 @@
 import { useId } from "react";
-import type { RingLook } from "./day-arcs";
+import { reachOf, type RingLook } from "./day-arcs";
 
 /**
  * The ring without WebGL: the same grains, drawn once as SVG. It's what's there before the live one loads, and it's all there is
@@ -11,6 +11,8 @@ type Mode = "tight" | "loose" | "honey";
 const R = 100 / 1.144;
 const r = R * 0.144;
 const HALF = (21 * Math.PI) / 180 * R + r;
+/** Halfway to the next arc. */
+const MEET = (36 * Math.PI) / 180 * R;
 const GRAINS = 430;
 
 /** The same grains every time, on the server and in the browser. */
@@ -36,15 +38,17 @@ const toWall = (x: number, y: number, keep: number): [number, number] => {
 
 const cache = new Map<string, string[]>();
 /** One arc as three paths, faint to bright. Each dot is a line with no length and round ends, which is the cheapest dot there is. */
-const arcDots = (i: number, mode: Mode): string[] => {
-  const key = `${i}${mode}`;
+const arcDots = (i: number, mode: Mode, [back, on]: [boolean, boolean]): string[] => {
+  const key = `${i}${mode}${back}${on}`;
   const made = cache.get(key);
   if (made) return made;
   const random = seeded(7 + i * 101);
   const paths = ["", "", ""];
-  for (let n = 0; n < GRAINS; n++) {
-    const s = (random() * 2 - 1) * HALF;
-    const over = Math.max(Math.abs(s) - (HALF - r), 0) / r;
+  // The two arcs of a double run straight on into each other.
+  const [from, to] = [back ? MEET : HALF, on ? MEET : HALF];
+  for (let n = 0; n < GRAINS * ((from + to) / (2 * HALF)); n++) {
+    const s = random() * (from + to) - from;
+    const over = (s < 0 ? back : on) ? 0 : Math.max(Math.abs(s) - (HALF - r), 0) / r;
     const v = random() * Math.PI * 2;
     const skin = random() < 0.74 ? 0.86 + random() * 0.14 : Math.sqrt(random()) * 0.86;
     const [drift, turn, jitter] = [random(), random() * Math.PI * 2, random()];
@@ -67,8 +71,9 @@ const arcDots = (i: number, mode: Mode): string[] => {
   return paths;
 };
 
-const wedge = (i: number, elapsed: number) => {
-  const [from, to] = [36 + 72 * i - 29.6, 36 + 72 * i - 29.6 + 59.2 * Math.min(1, elapsed)].map((d) => (d * Math.PI) / 180);
+const wedge = (i: number, elapsed: number, { back, on }: { back: number; on: number }) => {
+  const start = 36 + 72 * i - back - 0.4;
+  const [from, to] = [start, start + (back + on + 0.8) * Math.min(1, elapsed)].map((d) => (d * Math.PI) / 180);
   const at = (a: number) => `${(100 + Math.sin(a) * 130).toFixed(1)} ${(100 - Math.cos(a) * 130).toFixed(1)}`;
   return `M100 100L${at(from)}A130 130 0 0 1 ${at(to)}Z`;
 };
@@ -81,15 +86,15 @@ export const StillRing = ({ look }: { look: RingLook }) => {
     <svg viewBox="0 0 200 200" className="dial__still" aria-hidden="true" fill="none" strokeLinecap="round">
       {look.arcs.map((arc, i) => {
         const mode: Mode = look.honey > 0.5 ? "honey" : arc.loose > 0.25 ? "loose" : "tight";
-        const dots = arcDots(i, mode).map((d, n) => <path key={n} d={d} strokeWidth={LEVELS[n].width} opacity={LEVELS[n].opacity} />);
+        const dots = arcDots(i, mode, [Boolean(look.arcs[i - 1]?.joined), Boolean(arc.joined)]).map((d, n) => <path key={n} d={d} strokeWidth={LEVELS[n].width} opacity={LEVELS[n].opacity} />);
         const part = arc.lit > 0.02 && arc.elapsed < 1;
         return (
           <g key={i}>
             {(arc.lit < 0.02 || part) && <g className={mode === "honey" ? "dial__honey" : "dial__grain"} opacity={arc.level * 0.62}>{dots}</g>}
             {arc.lit > 0.02 && arc.elapsed > 0 && (
               <>
-                {part && <clipPath id={`${id}${i}`}><path d={wedge(i, arc.elapsed)} /></clipPath>}
-                <g className={mode === "honey" ? "dial__honey" : "dial__lit"} opacity={arc.lit < 1 ? 0.35 + arc.lit * 0.4 : 1} clipPath={part ? `url(#${id}${i})` : undefined}>{dots}</g>
+                {part && <clipPath id={`${id}${i}`}><path d={wedge(i, arc.elapsed, reachOf(look.arcs, i))} /></clipPath>}
+                <g className={mode === "honey" ? "dial__honey" : (arc.gold ?? 0) > 0.5 ? "dial__gold" : "dial__lit"} opacity={arc.lit < 1 ? 0.35 + arc.lit * 0.4 : 1} clipPath={part ? `url(#${id}${i})` : undefined}>{dots}</g>
               </>
             )}
           </g>
