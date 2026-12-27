@@ -26,7 +26,7 @@ export const Section = ({ title, description, children, className }: { title: st
 /** One setting: what it is on the left, the control on the right. Stack them inside a Section. */
 export const Row = ({ label, hint, htmlFor, children, stack }: { label: ReactNode; hint?: ReactNode; htmlFor?: string; children?: ReactNode; /** Puts a wide control on its own line. */ stack?: boolean }) => (
   <div className={cx("flex min-h-12 gap-x-6 gap-y-3 py-3 not-first:border-t not-first:border-line first:pt-0 last:pb-0", stack ? "flex-col" : "flex-wrap items-center justify-between")}>
-    <div className="min-w-0 flex-[1_1_9rem]">
+    <div className={cx("min-w-0", !stack && "flex-[1_1_9rem]")}>
       {htmlFor ? <label htmlFor={htmlFor} className="font-medium">{label}</label> : <div className="font-medium">{label}</div>}
       {hint && <div className="mt-0.5 text-small text-pretty text-fg-3">{hint}</div>}
     </div>

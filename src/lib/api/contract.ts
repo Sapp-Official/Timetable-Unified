@@ -47,6 +47,10 @@ export const prefsSchema = z.object({
   ambient: z.boolean().default(true),
   clock24: z.boolean().default(false),
   flipWeeks: z.boolean().default(false),
+  /** The creature that lives on the day ring. Off until someone asks for it. */
+  pet: z.boolean().default(false),
+  petKind: z.enum(["bunny", "cat", "bear", "sprout"]).default("bunny"),
+  petName: z.string().trim().max(16).default(""),
   /** The school year they last said which year group they're in for, so they're asked once a year. */
   yearCheckedFor: z.number().int().min(2020).max(2100).nullable().default(null),
 });
@@ -74,6 +78,9 @@ const prefsPatchSchema = z
     ambient: pref.ambient.unwrap(),
     clock24: pref.clock24.unwrap(),
     flipWeeks: pref.flipWeeks.unwrap(),
+    pet: pref.pet.unwrap(),
+    petKind: pref.petKind.unwrap(),
+    petName: pref.petName.unwrap(),
     yearCheckedFor: pref.yearCheckedFor.unwrap(),
   })
   .partial();

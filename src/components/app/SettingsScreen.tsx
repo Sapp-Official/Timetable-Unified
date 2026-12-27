@@ -1,6 +1,7 @@
 "use client";
 
 import { Download, ImageUp, LogOut, Pencil } from "lucide-react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useId, useState } from "react";
 import { forgetDevice } from "@/lib/client/account";
@@ -45,6 +46,8 @@ const AccentPicker = ({ value }: { value: Prefs["accent"] }) => {
   );
 };
 
+const PetChoices = dynamic(() => import("../pet/PetChoices").then((m) => m.PetChoices), { ssr: false });
+
 const Appearance = () => {
   const prefs = usePrefs();
   return (
@@ -56,6 +59,10 @@ const Appearance = () => {
       <Row label="Moving day ring" hint="Off keeps it still, which is easier on the battery.">
         <Switch label="Moving day ring" checked={prefs.ambient} onChange={(ambient) => patchPrefs({ ambient })} />
       </Row>
+      <Row label="Ring pet" hint={prefs.pet ? "It’s on Today. Pat it, pick it up, or leave it be. It looks after itself." : "A small creature that lives on your day ring and does what you’re doing."}>
+        <Switch label="Ring pet" checked={Boolean(prefs.pet)} onChange={(pet) => patchPrefs({ pet })} />
+      </Row>
+      {prefs.pet && <PetChoices />}
       <Row label="24-hour time" hint={prefs.clock24 ? "Period 5 starts at 14:20" : "Period 5 starts at 2:20 pm"}>
         <Switch label="24-hour time" checked={prefs.clock24} onChange={(clock24) => patchPrefs({ clock24 })} />
       </Row>

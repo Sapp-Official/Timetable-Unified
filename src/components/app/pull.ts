@@ -72,7 +72,7 @@ type Pull = ReturnType<typeof createPull>;
 let current: Pull | null = null;
 
 /** Not on something that's dragged itself, or typed in. */
-const ELSEWHERE = '.dial__track, .bee, [role="slider"], input, textarea, select, dialog, [data-no-pull]';
+const ELSEWHERE = '.dial__track, .bee, .pet, [role="slider"], input, textarea, select, dialog, [data-no-pull]';
 
 /** Watches for it for as long as the page is up. */
 export const watchPull = (page: HTMLElement, words: HTMLElement) => {

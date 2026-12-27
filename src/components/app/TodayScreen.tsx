@@ -1,6 +1,7 @@
 "use client";
 
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Task } from "@/lib/api/contract";
 import { setTaskDone, useBundle, useDayContext, usePrefs } from "@/lib/client/app";
@@ -30,6 +31,9 @@ import { backToNow, goToDay } from "./ui-state";
 import { useTodayView } from "./use-day";
 import { YearNotice } from "./YearNotice";
 import "./today.css";
+
+// Only for people who've turned it on.
+const Pet = dynamic(() => import("../pet/Pet").then((m) => m.Pet), { ssr: false });
 
 /** The words in the ring. The big one shrinks to fit when it isn't a time. */
 const FocusWords = ({ focus, late = false, pi = false }: { focus: Focus; /** The last bell has only just gone: let it have its moment first. */ late?: boolean; pi?: boolean }) => {
@@ -115,7 +119,7 @@ export const TodayScreen = () => {
   const view = useTodayView();
   const context = useDayContext();
   const { tasks, announcements } = useBundle();
-  const { clock24, ambient } = usePrefs();
+  const { clock24, ambient, pet, petKind = "bunny", petName = "" } = usePrefs();
   const today = useToday();
   const minute = useMinute();
   const [unfolded, setUnfolded] = useState(false);
@@ -157,7 +161,7 @@ export const TodayScreen = () => {
 
   const away2 = away || view.state === "other";
   return (
-    <div ref={page} className="wrap today">
+    <div ref={page} className="wrap today" data-pet={pet ? "" : undefined}>
       <p ref={pulled} aria-hidden className="today__pull" />
       <Moments view={view} />
       <header className="today__head">
@@ -176,7 +180,7 @@ export const TodayScreen = () => {
         <DayRing
           ring={view.ring} through={blocks.length ? { blocks, known } : undefined} date={today} still={!ambient}
           showing={shown.date} chosen={away2} firstDay={view.firstDay} onBuilding={() => setBuilding(true)}
-          describe={describe} onDragged={learned} over={<Bee date={today} hive={view.state === "home"} />}
+          describe={describe} onDragged={learned} over={<><Bee date={today} hive={view.state === "home"} />{pet && <Pet view={view} kind={petKind} name={petName} />}</>}
         >
           <RingWords view={view} clock24={clock24} building={building} onBuilt={built} />
         </DayRing>

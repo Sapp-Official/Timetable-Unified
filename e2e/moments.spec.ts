@@ -22,12 +22,12 @@ test("an admin can play every one of them, and nothing goes wrong", async ({ pag
   await admin(page);
   const names = await page.locator(".scenes__row .font-medium").allTextContents();
   const scenes = names.filter((n) => n !== "Play");
-  expect(scenes.length).toBeGreaterThanOrEqual(19);
+  expect(scenes.length).toBeGreaterThanOrEqual(33);
   await play(page, scenes[0]);
   for (const [i, name] of scenes.entries()) {
     await expect(bar(page).locator("p").first()).toHaveText(name);
     await expect(page.locator("h1").first()).toBeVisible();
-    await page.waitForTimeout(1300);
+    await page.waitForTimeout(650);
     if (i < scenes.length - 1) await bar(page).getByRole("button", { name: /^Next/ }).click();
   }
   await bar(page).getByRole("button", { name: "Stop" }).click();

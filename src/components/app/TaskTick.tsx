@@ -3,6 +3,7 @@
 import { useRef } from "react";
 import type { Task } from "@/lib/api/contract";
 import { useBundle } from "@/lib/client/app";
+import { tellPet } from "../pet/ears";
 import { Checkbox } from "../ui/Choices";
 import { cx } from "../ui/cx";
 import { throwDots } from "./throw-dots";
@@ -18,6 +19,7 @@ export const TaskTick = ({ task, onChange, className }: { task: Task; onChange: 
         round checked={Boolean(task.doneAt)} label={`Done: ${task.title}`}
         onChange={(done) => {
           if (done && at.current) throwDots(at.current, colour);
+          if (done) tellPet("done");
           onChange(done);
         }}
       />

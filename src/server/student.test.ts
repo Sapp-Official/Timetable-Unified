@@ -141,7 +141,9 @@ describe("the profile", () => {
     const { cookie } = await person({ yearGroup: null });
     expect((await patch(cookie, { name: "  Jo  ", yearGroup: 9 })).json.user).toMatchObject({ name: "Jo", yearGroup: 9 });
     expect((await patch(cookie, { prefs: { theme: "dark", clock24: true } })).json.user.prefs).toMatchObject({ theme: "dark", clock24: true, accent: "blue" });
-    expect((await patch(cookie, { prefs: { accent: "moss" } })).json.user.prefs).toMatchObject({ theme: "dark", clock24: true, accent: "moss" });
+    expect((await patch(cookie, { prefs: { accent: "moss" } })).json.user.prefs).toMatchObject({ theme: "dark", clock24: true, accent: "moss", pet: false });
+    expect((await patch(cookie, { prefs: { pet: true, petKind: "cat", petName: "  Mochi " } })).json.user.prefs).toMatchObject({ accent: "moss", pet: true, petKind: "cat", petName: "Mochi" });
+    expect((await patch(cookie, { prefs: { petName: "A name that is far too long" } })).status).toBe(400);
     expect((await patch(cookie, {})).json.user).toMatchObject({ name: "Jo", yearGroup: 9 });
   });
 

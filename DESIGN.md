@@ -227,7 +227,25 @@ happen with reduced motion.
 | The logo keeps time | Its lit arc is the period you're in |
 | All five | Finish the last task on the list and the five arcs light one by one |
 
-Any of these, and everything under Motion, can be played from Admin, Surprises. It opens the real page on that admin's device alone, with a
+## The ring pet
+
+`src/components/pet`. A creature about 35px tall, made of grains like the ring, that lives on the outside of it as if it were a small planet.
+**Off for everyone** until they turn it on in Settings (or search for "pet"), and nothing of it is loaded until then. A bunny, a cat, a
+bear or a sprout, with a name if they like.
+
+- It keeps them company and does what they're doing: a flask in Science, a beret in Visual Arts, a sandwich at lunch, honey in Hive, a
+  bag between classes, a nightcap after half past nine. `brain.ts` decides, from the same view as the rest of Today, and is pure.
+- It can't be hungry, sad or neglected. There are no levels, streaks or reminders, and it never asks for anything.
+- In class it's quiet: something small every 20 to 30 seconds. The big tricks are for breaks and after school.
+- It stands on the top of the ring, on the other side from the dot that says the time, and never over the words.
+- It can be patted, held, picked up and thrown, and it runs after the ring when that's dragged. It always walks home by itself.
+- Everything eases towards a pose (`creature.ts`), so anything can interrupt anything. A new trick is one entry in `TRICKS`, its name in
+  `brain.ts`, and a place in the "Its tricks" scene. `draw.ts` is only what it looks like.
+- With reduced motion it's a picture. To a screen reader it's a button that says its name and what it's doing.
+
+## Playing them
+
+Any of the surprises, everything under Motion, and the pet can be played from Admin, Surprises. It opens the real page on that admin's device alone, with a
 pretend student and a pretend clock held in memory (`src/lib/client/simulation.ts`), so nothing is saved or sent. A new one needs a scene
 in `src/components/admin/scenes.ts`. If it only happens once, it asks `firstTime`, which never remembers anything during a simulation.
 

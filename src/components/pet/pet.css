@@ -1,0 +1,19 @@
+/* The pet is drawn on a small canvas that's moved round the ring. The button goes with it, and is only somewhere to press. */
+.pet__canvas { position: absolute; left: 0; top: 0; z-index: 3; pointer-events: none; will-change: transform; transition: opacity 260ms ease; }
+.pet { position: absolute; left: 0; top: 0; z-index: 4; width: 2.875rem; height: 2.875rem; margin: -1.4375rem 0 0 -1.4375rem; border-radius: 50%; outline: none; cursor: grab; touch-action: none; user-select: none; -webkit-touch-callout: none; will-change: transform; }
+.pet[data-held] { cursor: grabbing; }
+.pet:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 3px; }
+[data-spelling] .pet__canvas { opacity: 0; }
+
+/* Its picture, for choosing one. */
+.pet-choices { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.5rem; max-width: 24rem; }
+.pet-choice { position: relative; display: grid; justify-items: center; gap: 0.125rem; padding: 0.625rem 0.25rem 0.5rem; border-radius: var(--radius-block); border: 1px solid var(--line); font-size: var(--text-small); font-weight: 500; color: var(--fg-2); cursor: pointer; transition: background-color 150ms, border-color 150ms, color 150ms; }
+.pet-choice:hover { background: var(--wash); }
+.pet-choice:has(:checked) { border-color: var(--accent); background: var(--wash); color: var(--fg); }
+.pet-choice:has(:focus-visible) { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
+.pet-choice input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.pet-choice canvas { width: 4rem; height: 4rem; transition: transform 260ms var(--ease-spring); transform-origin: 50% 85%; }
+.pet-choice:has(:checked) canvas { transform: scale(1.1); }
+
+/* Room for it to stand on top, on a phone, taken from the ring so the day underneath stays where it was. */
+@media (max-width: 767px) { .today[data-pet] { --ring: calc(min(100vw - 5rem, max(14.5rem, min(20rem, 40svh))) - 1.25rem); } .today[data-pet] .today__ring { padding-top: 2.5rem; } }

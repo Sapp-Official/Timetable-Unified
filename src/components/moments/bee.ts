@@ -1,3 +1,5 @@
+import { beeAt } from "./bee-at";
+
 /**
  * One grain of the honeycomb gets up, goes for a wander round the ring, and comes home to the same cell. Tap it and it loops
  * the loop. Drawn on a small canvas of its own over the ring, only while it's out.
@@ -127,11 +129,13 @@ export const releaseBee = (host: HTMLElement, follow: HTMLElement, onHome: () =>
       ctx.restore();
     }
     ctx.globalAlpha = 1;
+    beeAt.now = { x: x - (side - size) / 2, y: y - (side - size) / 2 };
     follow.style.transform = `translate(${(x - (side - size) / 2).toFixed(1)}px, ${(y - (side - size) / 2).toFixed(1)}px)`;
     raf = requestAnimationFrame(draw);
   };
   const end = () => {
     cancelAnimationFrame(raf);
+    beeAt.now = null;
     canvas.remove();
     onHome();
   };

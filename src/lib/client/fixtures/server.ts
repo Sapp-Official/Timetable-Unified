@@ -138,7 +138,7 @@ const build = (scenario: string): Database => {
     user: {
       id: `student-${scenario}`, name: scenario === "new" ? "" : "Imogen Vale", email: "imogen.vale@example.com", emailVerified: true,
       role: admin ? "admin" : "student", yearGroup: scenario === "new" ? null : 9,
-      prefs: { theme: "system", accent: "blue", ambient: true, clock24: false, flipWeeks: false, yearCheckedFor: null }, createdAt: iso(400 * HOUR),
+      prefs: { theme: "system", accent: "blue", ambient: true, clock24: false, flipWeeks: false, pet: false, petKind: "bunny", petName: "", yearCheckedFor: null }, createdAt: iso(400 * HOUR),
     },
     timetable, school, tasks: tasksFor(timetable, school, date), announcements: [],
     imports: { enabled: true, remainingToday: 5 }, serverTime: iso(),

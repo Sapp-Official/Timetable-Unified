@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ANIMATIONS, EARLIER, SCENES, SURPRISES } from "@/components/admin/scenes";
+import { ANIMATIONS, EARLIER, PETS, SCENES, SURPRISES } from "@/components/admin/scenes";
 import { pathOf } from "@/components/moments/bee";
 import { inMaths, isBeeDay, isPiTime } from "@/components/moments/when";
 import { angleToTime, fiveArcs, lookOf, reachOf, timeToAngle } from "@/components/ring/day-arcs";
@@ -157,7 +157,7 @@ describe("playing one from Admin", () => {
 
   it("has a scene for everything, each on a day that shows it", () => {
     expect(new Set(SCENES.map((s) => s.id)).size).toBe(SCENES.length);
-    expect(SCENES).toHaveLength(SURPRISES.length + ANIMATIONS.length + EARLIER.length);
+    expect(SCENES).toHaveLength(SURPRISES.length + PETS.length + ANIMATIONS.length + EARLIER.length);
     const states = Object.fromEntries(SCENES.map((scene) => {
       const { school, timetable, user } = scene.bundle(real);
       const [date, clock] = scene.legs[0].at.split("T");

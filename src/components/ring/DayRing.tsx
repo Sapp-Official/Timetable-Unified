@@ -7,6 +7,7 @@ import { wantsLess } from "@/lib/client/motion";
 import { firstTime, ONCE } from "@/lib/client/simulation";
 import { angleToTime, dayRange, fiveArcs, isFestive, lookAt, lookOf, timeToAngle } from "./day-arcs";
 import type { Arrival, RingEngine } from "./engine";
+import { ringTurns, setRingPlace } from "./place";
 import { letGo, scrubTo, scrubbedTo, subscribeScrub, useScrub } from "./scrub";
 import { StillRing } from "./StillRing";
 import "./ring.css";
@@ -63,22 +64,37 @@ export const DayRing = ({ ring, through, date, still = false, showing, chosen = 
   const latest = useRef({ ring, day, arcs, live, date, firstDay, onBuilding });
   useEffect(() => { latest.current = { ring, day, arcs, live, date, firstDay, onBuilding }; });
 
+  /** Where a point on the ring is, in the ring's own box: from the live one, or from the still one's plain circle. */
+  const pointAt = useCallback((degrees: number, out = 1) => {
+    const made = engine.current?.pointAt(degrees, out);
+    if (made) return made;
+    const size = root.current?.offsetWidth ?? 0;
+    const angle = (degrees * Math.PI) / 180;
+    const reach = (size / 2 / 1.144) * out;
+    return { x: size / 2 + Math.sin(angle) * reach, y: size / 2 - Math.cos(angle) * reach };
+  }, []);
+  useEffect(() => {
+    setRingPlace({
+      at: pointAt,
+      knob: () => {
+        const { arcs: a, live: on } = latest.current;
+        const to = scrubbedTo();
+        return a && (on || to !== null) ? timeToAngle(a, to ?? readClock().minutes) : null;
+      },
+      joined: () => latest.current.arcs?.map((arc) => Boolean(arc.joined)) ?? [],
+    });
+    return () => setRingPlace(null);
+  }, [pointAt]);
+
   const placeKnob = useCallback(() => {
     const { arcs: a, live: on } = latest.current;
     const el = knob.current;
     const box = root.current;
     if (!a || !el || !box) return;
     const minutes = scrubbedTo() ?? (on ? readClock().minutes : a[0].start);
-    const degrees = timeToAngle(a, minutes);
-    let at = engine.current?.pointAt(degrees);
-    if (!at) {
-      const size = box.offsetWidth;
-      const angle = (degrees * Math.PI) / 180;
-      const reach = (size / 2 / 1.144);
-      at = { x: size / 2 + Math.sin(angle) * reach, y: size / 2 - Math.cos(angle) * reach };
-    }
+    const at = pointAt(timeToAngle(a, minutes));
     el.style.translate = `${at.x.toFixed(2)}px ${at.y.toFixed(2)}px`;
-  }, []);
+  }, [pointAt]);
 
   useEffect(() => {
     const host = field.current;
@@ -169,7 +185,11 @@ export const DayRing = ({ ring, through, date, still = false, showing, chosen = 
   useEffect(() => {
     const from = was.current;
     was.current = { showing, chosen };
-    if (from.showing && showing && from.showing !== showing && (from.chosen || chosen)) engine.current?.turn(showing > from.showing ? 1 : -1);
+    if (from.showing && showing && from.showing !== showing && (from.chosen || chosen) && engine.current) {
+      const by = showing > from.showing ? 1 : -1;
+      engine.current.turn(by);
+      ringTurns(by);
+    }
   }, [showing, chosen]);
 
   // ---- Dragging

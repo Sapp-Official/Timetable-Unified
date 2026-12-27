@@ -19,7 +19,7 @@ export type Stage = {
   wait: (ms: number) => Promise<void>;
 };
 /** Things that happen once, by the name they're remembered under. */
-export const ONCE = { gathered: "synchron:gathered", built: "synchron:first-day", moon: "synchron:moon", bee: "synchron:bee" } as const;
+export const ONCE = { gathered: "synchron:gathered", built: "synchron:first-day", moon: "synchron:moon", bee: "synchron:bee", pet: "synchron:pet" } as const;
 export type Scene = {
   id: string;
   name: string;

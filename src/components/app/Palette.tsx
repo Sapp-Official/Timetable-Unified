@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, Calendar, CircleCheckBig, CornerDownLeft, ImageUp, Keyboard, LogOut, MessageSquare, Plus, Search, SunMoon, X, type LucideIcon } from "lucide-react";
+import { ArrowRight, Calendar, CircleCheckBig, CornerDownLeft, ImageUp, Keyboard, LogOut, MessageSquare, PawPrint, Plus, Search, SunMoon, X, type LucideIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useDeferredValue, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { addTask, patchPrefs, removeTask, useAppState, useBundle, useClock24, useDayContext } from "@/lib/client/app";
@@ -19,7 +19,7 @@ import { leave, PLACES } from "./Shell";
 import { SubjectDot } from "./SubjectTile";
 import { backToNow, goToDay, openSubject, setUi, useUi } from "./ui-state";
 
-const DOES: Record<string, LucideIcon> = { add: Plus, theme: SunMoon, feedback: MessageSquare, shortcuts: Keyboard, "sign-out": LogOut };
+const DOES: Record<string, LucideIcon> = { add: Plus, theme: SunMoon, pet: PawPrint, feedback: MessageSquare, shortcuts: Keyboard, "sign-out": LogOut };
 
 const iconFor = (result: Result): ReactNode => {
   if (result.colour !== undefined) return <SubjectDot colour={result.colour} className="mx-1 size-2.5" />;
@@ -61,11 +61,12 @@ const Box = ({ start, close }: { start: string; close: () => void }) => {
     actions: [
       { id: "add", label: "Add a task", words: "new homework todo" },
       { id: "theme", label: dark ? "Use the light theme" : "Use the dark theme", words: "dark light theme mode appearance" },
+      { id: "pet", label: user.prefs.pet ? "Put the ring pet away" : "Get a ring pet", words: "pet animal creature bunny rabbit cat bear sprout" },
       { id: "feedback", label: "Send feedback", words: "problem idea bug report" },
       ...(touch ? [] : [{ id: "shortcuts", label: "Keyboard shortcuts", words: "keys help" }]),
       { id: "sign-out", label: "Sign out", words: "log out leave" },
     ],
-  }), [typed, context, tasks, clock24, date, minutes, user.role, dark, touch]);
+  }), [typed, context, tasks, clock24, date, minutes, user.role, user.prefs.pet, dark, touch]);
   const flat = groups.flatMap((g) => g.results);
   const chosen = Math.min(at, flat.length - 1);
 
@@ -93,6 +94,10 @@ const Box = ({ start, close }: { start: string; close: () => void }) => {
       case "action":
         if (result.action === "add") return openQuickAdd();
         if (result.action === "theme") return patchPrefs({ theme: dark ? "light" : "dark" });
+        if (result.action === "pet") {
+          patchPrefs({ pet: !user.prefs.pet });
+          return user.prefs.pet ? undefined : router.push("/today");
+        }
         if (result.action === "feedback") return setUi({ feedback: true });
         if (result.action === "shortcuts") return setUi({ shortcuts: true });
         if (result.action === "sign-out") return void leave(waiting);
