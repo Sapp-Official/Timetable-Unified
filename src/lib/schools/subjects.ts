@@ -15,7 +15,7 @@ export type SchoolSubject = {
   everyone?: number[];
   /** What the portal calls a whole faculty, when that means this subject in the years everyone has it. */
   faculty?: string;
-  /** The year groups where some people choose it. With neither this nor `everyone`, it's recognised and never suggested. */
+  /** The year groups where some people choose it. With neither this nor `everyone`, it's recognised in any year and never suggested. */
   chosen?: number[];
   /** The colour (Subject.colour) closest to the portal's. Left out when we haven't seen it. */
   colour?: number;
@@ -41,8 +41,18 @@ const close = (one: string, other: string) => {
   return one === other || (length >= 6 && editDistance(a, b, 2) <= (length >= 9 ? 2 : 1));
 };
 
-/** "Ma 3", "9MAT3", "10 En 2b" and "Science 4" are classes: the part before the number, or null when there isn't one. */
-const beforeNumber = (name: string): string | null => /^(?:(?:[789]|1[0-2])[\s._-]*)?(\p{L}[\p{L}&\s,/().-]*?)[\s._-]*\d{1,2}[a-z]?$/iu.exec(name.trim())?.[1] ?? null;
+/**
+ * "Ma 3", "9MAT3", "10 En 2b", "Science 4" and "9dt200.1" are classes. In the last one 9 is the year, 200 is how many hours the course
+ * runs for and 1 is which class. Null when it isn't one.
+ */
+const classCode = (name: string): { base: string; hours: number } | null => {
+  const found = /^(?:0?(?:[789]|1[0-2])[\s._-]*)?(\p{L}[\p{L}&\s,/().-]*?)[\s._-]*(?:(\d{2,3})\s*h?[\s._-]+)?(\d{1,3})[a-z]?$/iu.exec(name.trim());
+  if (!found) return null;
+  // "9dt200" on its own is the hours. There aren't a hundred classes of anything.
+  const hours = Number(found[2] ?? (found[3].length === 3 ? found[3] : 0));
+  return { base: found[1], hours: hours >= 50 ? hours : 0 };
+};
+const beforeNumber = (name: string): string | null => classCode(name)?.base ?? null;
 
 /** Whether a name looks like a class code and not a name: a few letters and a number. */
 export const looksLikeCode = (name: string) => /^[\p{L}&]{1,5}$/u.test(beforeNumber(name) ?? "");
@@ -73,7 +83,8 @@ export const recognise = (name: string, subjects: readonly SchoolSubject[], year
   // Not a subject as it stands, so perhaps it's one class of a subject.
   const base = beforeNumber(name);
   const start = (base ?? name).replace(/[^\p{L}&]/gu, "").toUpperCase();
-  const coded = subjects.filter((subject) => runs(subject) && subject.codes?.includes(start));
+  const always = (subject: SchoolSubject) => !subject.everyone && !subject.chosen;
+  const coded = subjects.filter((subject) => (runs(subject) || always(subject)) && subject.codes?.includes(start));
   if (coded.length === 1) return coded[0];
   const baseWords = base ? wordsOf(base) : [];
   const classOf = baseWords.length ? matching(baseWords, same) : [];
@@ -104,7 +115,7 @@ export const neatName = (printed: string, subjects: readonly SchoolSubject[], ye
   if (!found) return { name: tidy };
   // Geography's elective isn't suggested, but it's still told apart if it turns up.
   if (!found.faculty || yearGroup < 9 || !found.everyone?.includes(yearGroup)) return { name: found.name };
-  const hours = Number(/(\d{2,3})\s*-?\s*(?:h|hr|hrs|hour|hours)\b/i.exec(printed)?.[1] ?? 0);
+  const hours = Number(/(\d{2,3})\s*-?\s*(?:h|hr|hrs|hour|hours)\b/i.exec(printed)?.[1] ?? classCode(printed)?.hours ?? 0);
   if (/\belective\b/i.test(printed) || hours >= 200) return { name: ELECTIVE + found.name };
   return hours ? { name: ELECTIVE + found.name, unsure: true } : { name: found.name };
 };

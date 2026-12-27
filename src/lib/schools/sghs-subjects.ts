@@ -2,8 +2,8 @@ import type { SchoolSubject } from "./subjects";
 
 // What Sydney Girls High teaches, from the learning pages on its website (sydneygirl-h.schools.nsw.gov.au, read in December 2026).
 // Visual Design, Photography & Digital Media and PASS in Years 9 and 10, and geography being Year 9's HSIE and history Year 10's, come
-// from a student. Only "Ma" has been seen as a class code here: the other codes are the common ones, and one that could be two subjects is
-// left for the student to say. Colours are the nearest to the portal's, for the subjects we've seen there.
+// from a student. The class codes seen here so far are "Ma 3", "9dt200.1", "9va200.1" and "9hv.2": the rest are the common ones, and one
+// that could be two subjects is left for the student to say. Colours are the nearest to the portal's, for the subjects we've seen there.
 
 const JUNIOR = [7, 8];
 const MIDDLE = [9, 10];
@@ -22,6 +22,8 @@ export const sghsSubjects: SchoolSubject[] = [
   { name: "Sport", codes: ["SP", "SPO", "SPT"], everyone: [...JUNIOR, ...MIDDLE], colour: 8 },
   { name: "Assembly", codes: ["ASM", "ASSEM"], everyone: [...JUNIOR, ...MIDDLE, ...SENIOR], colour: 7 },
   { name: "SRE", also: ["Scripture", "Special Religious Education"] },
+  // Roll call. It has to have the same name as its slot (sghs.ts), or it's taken for a class that's on instead.
+  { name: "Hive", codes: ["HV", "HIV", "HIVE"] },
 
   // Electives, some of which everyone starts in the junior years and some can keep going to the HSC
   { name: "Visual Arts", codes: ["VA", "AR", "ART", "VAR"], also: ["Visual Art", "Art"], everyone: JUNIOR, chosen: [...MIDDLE, ...SENIOR], colour: 11 },

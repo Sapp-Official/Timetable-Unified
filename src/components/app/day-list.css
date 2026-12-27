@@ -42,6 +42,7 @@
 .day__break[data-state="now"] { color: var(--fg); font-weight: 500; }
 .day__break[data-state="now"] .day__time { color: inherit; }
 .day__break[data-state="now"] .day__breaktime { color: var(--accent-ink); }
+.day__break:not([data-state="done"]) .day__room { color: var(--fg); }
 
 @media (max-width: 480px) {
   /* A room with a long name goes under the teacher, where there's space for it. */

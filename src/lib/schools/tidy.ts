@@ -1,6 +1,6 @@
 import { shortCode, subjectId } from "@/server/import/names"; // pure
 import type { Subject, Timetable } from "@/lib/timetable/types";
-import { looksLikeCode, neatName, recognise, type SchoolSubject } from "./subjects";
+import { looksLikeCode, neatName, recognise, withoutElective, type SchoolSubject } from "./subjects";
 
 export type Tidied = { timetable: Timetable; /** Old subject ids and what they became, for whatever else points at them. */ moved: Map<string, string> };
 
@@ -14,7 +14,11 @@ export const tidyTimetable = (timetable: Timetable, catalogue: readonly SchoolSu
   if (kept.length === timetable.subjects.length) return null;
   for (const subject of timetable.subjects) {
     if (kept.includes(subject)) continue;
-    const { name } = neatName(subject.name, catalogue, timetable.yearGroup);
+    const neat = neatName(subject.name, catalogue, timetable.yearGroup);
+    // It might be the elective, but only if they have the compulsory one too.
+    const plain = withoutElective(neat.name);
+    const both = timetable.subjects.some((other) => other !== subject && neatName(other.name, catalogue, timetable.yearGroup).name === plain);
+    const name = neat.unsure && !both ? plain : neat.name;
     const id = subjectId(name);
     if (id !== subject.id) moved.set(subject.id, id);
     // They may have the subject already, from the other week. Then it keeps the name and colour it has there.

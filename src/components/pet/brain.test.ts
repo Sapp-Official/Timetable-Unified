@@ -26,7 +26,7 @@ describe("what the pet does", () => {
   });
   it("knows every subject the school runs", () => {
     const plain = sghs.subjects!.filter((s) => studyFor(s.name).says === "taking notes").map((s) => s.name);
-    expect(plain).toEqual([]);
+    expect(plain).toEqual(["Hive"]); // which isn't a class: it has honey instead
   });
   it("has something different at each break", () => {
     expect(["11:05", "13:30", "13:50"].map((t) => at(`2027-02-08 ${t}`).prop)).toEqual(["apple", "sandwich", "juice"]);

@@ -22,6 +22,14 @@ describe("todayView", () => {
     const view = at("2026-05-11 09:21");
     expect(view).toMatchObject({ state: "class", live: true, title: "Monday", subtitle: "11 May, week 4B", gap: null, focus: { above: "English", big: { until: 595 }, below: "until 9:55, room 207" } });
   });
+  it("has Hive as Hive, with its room, and not as a sixth class", () => {
+    const timetable = sampleTimetable(2026);
+    const lessons = timetable.lessons.map((l) => (l.slotId === "HR" && l.subjectId === "hive" ? { ...l, room: "219" } : l));
+    const view = at("2026-05-11 14:10", { context: { ...context, timetable: { ...timetable, lessons } } });
+    expect(view.state).toBe("home");
+    expect(view.blocks.find((b) => b.id === "HR")).toMatchObject({ kind: "home", lesson: { room: "219" } });
+    expect(view.blocks.filter((b) => b.kind === "class")).toHaveLength(5);
+  });
   it("shows the room between classes", () => {
     expect(at("2026-05-11 09:57")).toMatchObject({ state: "gap", focus: { above: "Mathematics", big: { text: "204" }, below: "starts 10:00", spoken: "room 204" } });
   });

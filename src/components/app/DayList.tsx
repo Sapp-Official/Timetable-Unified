@@ -74,7 +74,12 @@ const Break = ({ block, state, clock24 }: { block: Block; state: State; clock24:
       )}
       {block.label}
     </span>
-    <span className="day__breaktime">{state === "now" ? "Now" : `${block.end - block.start} min`}</span>
+    {/* Roll call is in a room. Lunch isn't. */}
+    {roomOf(block) ? (
+      <span className="day__room">{sayRoom(roomOf(block)!) !== roomOf(block) && <span className="sr-only">Room </span>}{roomOf(block)}</span>
+    ) : (
+      <span className="day__breaktime">{state === "now" ? "Now" : `${block.end - block.start} min`}</span>
+    )}
   </li>
 );
 
